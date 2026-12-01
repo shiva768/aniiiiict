@@ -222,10 +222,10 @@ class LibraryViewModel @Inject constructor(
                 workId = entry.work.id,
                 currentStatus = entry.statusState ?: entry.work.viewerStatusState
             ).onSuccess {
-                advanceAfterWatch(entry, episode)
+                val hasNextEpisode = advanceAfterWatch(entry, episode)
                 loadFromRoom()
                 _uiState.update { it.copy(recordingEntryId = null) }
-                judgeFinale(entry, episode.number)
+                judgeFinale(entry, episode.number, hasNextEpisode)
             }.onFailure { e ->
                 Timber.e(e, "「見た」記録に失敗: ${entry.work.title}")
                 _uiState.update {
@@ -241,13 +241,17 @@ class LibraryViewModel @Inject constructor(
     /**
      * 「見た」のあと、作品のエピソード一覧から記録した話の次を引いて手元の行を進める。
      * 一覧が取れない・記録した話が先頭に無いなど辻褄が合わないときは Annict から取り直す。
+     *
+     * @return 記録した話の次の話があるか（最終話判定に使う）。一覧から判断できないときは null
      */
-    private suspend fun advanceAfterWatch(entry: LibraryEntry, watched: Episode) {
+    private suspend fun advanceAfterWatch(entry: LibraryEntry, watched: Episode): Boolean? {
         val episodes = loadUnwatchedEpisodesUseCase(entry.work.id, watched.id).getOrNull()
-        if (episodes?.firstOrNull()?.id == watched.id) {
+        return if (episodes != null && episodes.firstOrNull()?.id == watched.id) {
             librarySyncService.advanceEntry(entry.id, episodes.getOrNull(1))
+            episodes.first().hasNextEpisode
         } else {
             librarySyncService.syncEntry(entry.id)
+            null
         }
     }
 
@@ -324,13 +328,12 @@ class LibraryViewModel @Inject constructor(
     /**
      * 「見た」で記録した話が最終話かを MAL の話数で判定し、最終話ならダイアログを出す（Track と同じ基準）。
      */
-    private suspend fun judgeFinale(entry: LibraryEntry, episodeNumber: Int?) {
+    private suspend fun judgeFinale(entry: LibraryEntry, episodeNumber: Int?, hasNextEpisode: Boolean?) {
         if (episodeNumber == null) return
-        // 単話記録では次話情報（hasNextEpisode）を判定に渡していない（従来どおり）
         val finaleInfo = FinaleJudgmentInfo.of(
             malAnimeId = entry.work.malAnimeId,
             episodeNumber = episodeNumber,
-            hasNextEpisode = null
+            hasNextEpisode = hasNextEpisode
         )
         if (judgeFinaleUseCase.judgeOrNull(finaleInfo)?.isFinale == true) {
             showFinaleConfirmation(entry, episodeNumber)

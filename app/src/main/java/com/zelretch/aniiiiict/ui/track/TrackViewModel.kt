@@ -227,14 +227,13 @@ class TrackViewModel @Inject constructor(
      */
     private fun handleFinaleJudgement(episodeId: String, workId: String) {
         val program = _uiState.value.allPrograms.find { it.work.id == workId } ?: return
-        val currentEpisode = program.programs.find { it.episode.id == episodeId }
-        val episodeNumber = currentEpisode?.episode?.number ?: return
-        // 単話記録では次話情報（hasNextEpisode）を判定に渡していない（従来どおり）
+        val episode = program.programs.find { it.episode.id == episodeId }?.episode
         val finaleInfo = FinaleJudgmentInfo.of(
             malAnimeId = program.work.malAnimeId,
-            episodeNumber = episodeNumber,
-            hasNextEpisode = null
+            episodeNumber = episode?.number,
+            hasNextEpisode = episode?.hasNextEpisode
         ) ?: return
+        val episodeNumber = finaleInfo.lastEpisodeNumber ?: return
 
         viewModelScope.launch {
             if (judgeFinaleUseCase.judgeOrNull(finaleInfo)?.isFinale == true) {

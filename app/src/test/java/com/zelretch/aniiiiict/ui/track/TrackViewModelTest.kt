@@ -274,7 +274,7 @@ class TrackViewModelTest {
             val fakePrograms = createTestProgram(workId, episodeId)
             coEvery { loadProgramsUseCase() } returns Result.success(listOf(fakePrograms))
             coEvery { watchEpisodeUseCase.invoke(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase.invoke(any(), any()) } returns JudgeFinaleResult(
+            coEvery { judgeFinaleUseCase.invoke(any(), any(), any()) } returns JudgeFinaleResult(
                 com.zelretch.aniiiiict.domain.usecase.FinaleState.FINALE_CONFIRMED
             )
 
@@ -291,6 +291,8 @@ class TrackViewModelTest {
                     finaleConfirmationState = awaitItem()
                 }
                 assertEquals(workId, finaleConfirmationState.showFinaleConfirmationForWorkId)
+                // 単話記録でも次の話の有無（Annict の nextEpisode）を判定に渡す
+                coVerify { judgeFinaleUseCase.invoke(1, 123, false) }
 
                 viewModel.dismissFinaleConfirmation()
 
@@ -310,7 +312,7 @@ class TrackViewModelTest {
 
             coEvery { loadProgramsUseCase() } returns Result.success(listOf(fakePrograms))
             coEvery { watchEpisodeUseCase.invoke(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase.invoke(any(), any()) } returns JudgeFinaleResult(
+            coEvery { judgeFinaleUseCase.invoke(any(), any(), any()) } returns JudgeFinaleResult(
                 com.zelretch.aniiiiict.domain.usecase.FinaleState.UNKNOWN
             )
 
@@ -340,7 +342,7 @@ class TrackViewModelTest {
 
             coEvery { loadProgramsUseCase() } returns Result.success(listOf(fakePrograms))
             coEvery { watchEpisodeUseCase.invoke(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase.invoke(any(), any()) } returns JudgeFinaleResult(
+            coEvery { judgeFinaleUseCase.invoke(any(), any(), any()) } returns JudgeFinaleResult(
                 com.zelretch.aniiiiict.domain.usecase.FinaleState.UNKNOWN
             )
 
