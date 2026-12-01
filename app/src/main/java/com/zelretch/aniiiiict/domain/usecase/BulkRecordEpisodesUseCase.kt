@@ -7,15 +7,6 @@ data class BulkRecordResult(
     val finaleResult: JudgeFinaleResult? = null
 )
 
-/**
- * フィナーレ判定に必要な情報
- */
-data class FinaleJudgmentInfo(
-    val malAnimeId: Int?,
-    val lastEpisodeNumber: Int?,
-    val lastEpisodeHasNext: Boolean?
-)
-
 class BulkRecordEpisodesUseCase @Inject constructor(
     private val watchEpisodeUseCase: WatchEpisodeUseCase,
     private val judgeFinaleUseCase: JudgeFinaleUseCase
@@ -42,11 +33,7 @@ class BulkRecordEpisodesUseCase @Inject constructor(
             }
 
             // 最後のエピソードでフィナーレ判定を実行
-            val finaleResult = if (finaleInfo?.malAnimeId != null && finaleInfo.lastEpisodeNumber != null) {
-                judgeFinaleUseCase(finaleInfo.lastEpisodeNumber, finaleInfo.malAnimeId, finaleInfo.lastEpisodeHasNext)
-            } else {
-                null
-            }
+            val finaleResult = judgeFinaleUseCase.judgeOrNull(finaleInfo)
 
             BulkRecordResult(finaleResult = finaleResult)
         }

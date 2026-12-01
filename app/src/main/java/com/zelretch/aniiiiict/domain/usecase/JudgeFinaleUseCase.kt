@@ -13,6 +13,31 @@ enum class FinaleState {
 data class JudgeFinaleResult(val state: FinaleState) {
     val isFinale: Boolean
         get() = state == FinaleState.FINALE_CONFIRMED
+
+    /** 最終話と確定、または判定できなかった場合に true（ユーザーに確認を求める画面向け） */
+    val isFinaleOrUnknown: Boolean
+        get() = state != FinaleState.NOT_FINALE
+}
+
+/**
+ * フィナーレ判定に必要な情報
+ */
+data class FinaleJudgmentInfo(
+    val malAnimeId: Int?,
+    val lastEpisodeNumber: Int?,
+    val lastEpisodeHasNext: Boolean?
+) {
+    companion object {
+        /**
+         * 画面側が持つ値から判定用の情報を組み立てる。
+         * MAL の作品 ID が数値として読めない、または話数が無い場合は判定できないので null を返す。
+         */
+        fun of(malAnimeId: String?, episodeNumber: Int?, hasNextEpisode: Boolean?): FinaleJudgmentInfo? {
+            val id = malAnimeId?.toIntOrNull() ?: return null
+            val number = episodeNumber ?: return null
+            return FinaleJudgmentInfo(malAnimeId = id, lastEpisodeNumber = number, lastEpisodeHasNext = hasNextEpisode)
+        }
+    }
 }
 
 class JudgeFinaleUseCase @Inject constructor(
@@ -64,4 +89,13 @@ class JudgeFinaleUseCase @Inject constructor(
             JudgeFinaleResult(FinaleState.UNKNOWN) // エラー時は不明として扱う
         })
     }
+}
+
+/**
+ * [FinaleJudgmentInfo] で最終話判定を行う。判定に必要な値が欠けている場合は判定せず null を返す。
+ */
+suspend fun JudgeFinaleUseCase.judgeOrNull(info: FinaleJudgmentInfo?): JudgeFinaleResult? {
+    val malAnimeId = info?.malAnimeId ?: return null
+    val episodeNumber = info.lastEpisodeNumber ?: return null
+    return invoke(episodeNumber, malAnimeId, info.lastEpisodeHasNext)
 }

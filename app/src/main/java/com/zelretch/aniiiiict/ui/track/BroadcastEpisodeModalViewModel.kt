@@ -8,10 +8,10 @@ import com.zelretch.aniiiiict.data.model.ProgramWithWork
 import com.zelretch.aniiiiict.domain.usecase.BulkRecordEpisodesUseCase
 import com.zelretch.aniiiiict.domain.usecase.BulkRecordResult
 import com.zelretch.aniiiiict.domain.usecase.FinaleJudgmentInfo
-import com.zelretch.aniiiiict.domain.usecase.FinaleState
 import com.zelretch.aniiiiict.domain.usecase.JudgeFinaleUseCase
 import com.zelretch.aniiiiict.domain.usecase.UpdateViewStateUseCase
 import com.zelretch.aniiiiict.domain.usecase.WatchEpisodeUseCase
+import com.zelretch.aniiiiict.domain.usecase.judgeOrNull
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -172,64 +172,27 @@ class BroadcastEpisodeModalViewModel @Inject constructor(
     }
 
     private suspend fun handleSingleEpisodeFinaleJudgement(currentEpisode: Program?, workId: String) {
-        if (currentEpisode?.episode?.number == null) {
-            Timber.d(
-                "DetailModal: handleSingleEpisodeFinaleJudgement - " +
-                    "currentEpisode is null or episode number is null"
-            )
-            return
-        }
-
-        val episodeNumber = currentEpisode.episode.number
-        val malAnimeIdString = _state.value.malAnimeId
-        Timber.d(
-            "DetailModal: handleSingleEpisodeFinaleJudgement - " +
-                "episodeNumber=$episodeNumber, malAnimeIdString=$malAnimeIdString"
+        val episode = currentEpisode?.episode
+        val finaleInfo = FinaleJudgmentInfo.of(
+            malAnimeId = _state.value.malAnimeId,
+            episodeNumber = episode?.number,
+            hasNextEpisode = episode?.hasNextEpisode
         )
-
-        if (malAnimeIdString.isNullOrEmpty()) {
-            Timber.d(
-                "DetailModal: handleSingleEpisodeFinaleJudgement - malAnimeIdString is null or empty"
-            )
-            return
-        }
-
-        val malAnimeId = malAnimeIdString.toIntOrNull()
-        if (malAnimeId == null) {
-            Timber.d(
-                "DetailModal: handleSingleEpisodeFinaleJudgement - malAnimeId could not be parsed as int"
-            )
-            return
-        }
-
-        val hasNextEpisode = currentEpisode.episode.hasNextEpisode
+        val judgeResult = judgeFinaleUseCase.judgeOrNull(finaleInfo)
         Timber.d(
-            "DetailModal: handleSingleEpisodeFinaleJudgement - calling judgeFinaleUseCase " +
-                "with episodeNumber=$episodeNumber, malAnimeId=$malAnimeId, hasNextEpisode=$hasNextEpisode"
-        )
-        val judgeResult = judgeFinaleUseCase(episodeNumber, malAnimeId, hasNextEpisode)
-        Timber.d(
-            "DetailModal: handleSingleEpisodeFinaleJudgement - " +
-                "judgeResult.isFinale=${judgeResult.isFinale}, judgeResult.state=${judgeResult.state}"
+            "DetailModal: handleSingleEpisodeFinaleJudgement - info=$finaleInfo, state=${judgeResult?.state}"
         )
 
         // FINALE_CONFIRMED または UNKNOWN の場合、ユーザーに確認を求める
-        if (judgeResult.isFinale || judgeResult.state == FinaleState.UNKNOWN) {
-            Timber.d(
-                "DetailModal: handleSingleEpisodeFinaleJudgement - finale or unknown detected, showing confirmation"
-            )
+        if (judgeResult?.isFinaleOrUnknown == true) {
             _state.update {
                 it.copy(
                     showSingleEpisodeFinaleConfirmation = true,
-                    singleEpisodeFinaleNumber = episodeNumber,
+                    singleEpisodeFinaleNumber = finaleInfo?.lastEpisodeNumber,
                     singleEpisodeFinaleWorkId = workId
                 )
             }
             _events.emit(BroadcastEpisodeModalEvent.FinaleConfirmationShown)
-        } else {
-            Timber.d(
-                "DetailModal: handleSingleEpisodeFinaleJudgement - not a finale"
-            )
         }
     }
 
@@ -249,15 +212,11 @@ class BroadcastEpisodeModalViewModel @Inject constructor(
             }
 
             runCatching {
-                val finaleInfo = if (lastEpisode != null && currentState.malAnimeId != null) {
-                    FinaleJudgmentInfo(
-                        malAnimeId = currentState.malAnimeId.toIntOrNull(),
-                        lastEpisodeNumber = lastEpisode.number,
-                        lastEpisodeHasNext = lastEpisode.hasNextEpisode
-                    )
-                } else {
-                    null
-                }
+                val finaleInfo = FinaleJudgmentInfo.of(
+                    malAnimeId = currentState.malAnimeId,
+                    episodeNumber = lastEpisode?.number,
+                    hasNextEpisode = lastEpisode?.hasNextEpisode
+                )
                 bulkRecordEpisodesUseCase(
                     episodeIds = episodeIds,
                     workId = currentState.workId,
@@ -282,8 +241,7 @@ class BroadcastEpisodeModalViewModel @Inject constructor(
         }
 
         // FINALE_CONFIRMED または UNKNOWN の場合、ユーザーに確認を求める
-        val shouldShowFinaleConfirmation = result.finaleResult?.isFinale == true ||
-            result.finaleResult?.state == FinaleState.UNKNOWN
+        val shouldShowFinaleConfirmation = result.finaleResult?.isFinaleOrUnknown == true
 
         _state.update {
             it.copy(

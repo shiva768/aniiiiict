@@ -3,10 +3,12 @@ package com.zelretch.aniiiiict.domain.usecase
 import com.zelretch.aniiiiict.data.model.MyAnimeListResponse
 import com.zelretch.aniiiiict.data.repository.MyAnimeListRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -261,6 +263,81 @@ class JudgeFinaleUseCaseTest {
             // Then
             assertEquals(FinaleState.UNKNOWN, result.state)
             assertFalse(result.isFinale)
+        }
+    }
+
+    @Nested
+    @DisplayName("FinaleJudgmentInfo.of")
+    inner class FinaleJudgmentInfoOf {
+
+        @Test
+        @DisplayName("MAL IDと話数がそろっていれば判定情報を組み立てる")
+        fun buildsInfo() {
+            val info = FinaleJudgmentInfo.of(malAnimeId = "123", episodeNumber = 12, hasNextEpisode = false)
+
+            assertEquals(FinaleJudgmentInfo(malAnimeId = 123, lastEpisodeNumber = 12, lastEpisodeHasNext = false), info)
+        }
+
+        @Test
+        @DisplayName("MAL IDが無い・数値でない場合はnullを返す")
+        fun returnsNullWhenMalIdInvalid() {
+            assertNull(FinaleJudgmentInfo.of(malAnimeId = null, episodeNumber = 12, hasNextEpisode = null))
+            assertNull(FinaleJudgmentInfo.of(malAnimeId = "", episodeNumber = 12, hasNextEpisode = null))
+            assertNull(FinaleJudgmentInfo.of(malAnimeId = "abc", episodeNumber = 12, hasNextEpisode = null))
+        }
+
+        @Test
+        @DisplayName("話数が無い場合はnullを返す")
+        fun returnsNullWhenEpisodeNumberMissing() {
+            assertNull(FinaleJudgmentInfo.of(malAnimeId = "123", episodeNumber = null, hasNextEpisode = null))
+        }
+    }
+
+    @Nested
+    @DisplayName("judgeOrNull")
+    inner class JudgeOrNull {
+
+        @Test
+        @DisplayName("判定情報がnullならMALに問い合わせずnullを返す")
+        fun returnsNullWithoutRequestWhenInfoNull() = runTest {
+            assertNull(judgeFinaleUseCase.judgeOrNull(null))
+            assertNull(judgeFinaleUseCase.judgeOrNull(FinaleJudgmentInfo(null, 12, null)))
+            assertNull(judgeFinaleUseCase.judgeOrNull(FinaleJudgmentInfo(123, null, null)))
+
+            coVerify(exactly = 0) { myAnimeListRepository.getAnimeDetail(any()) }
+        }
+
+        @Test
+        @DisplayName("判定情報がそろっていれば次話情報も含めて判定する")
+        fun judgesWithNextEpisode() = runTest {
+            val media = MyAnimeListResponse(
+                id = 123,
+                mediaType = "tv",
+                numEpisodes = 12,
+                status = "finished_airing",
+                broadcast = null,
+                mainPicture = null
+            )
+            coEvery { myAnimeListRepository.getAnimeDetail(media.id) } returns Result.success(media)
+
+            val finale = judgeFinaleUseCase.judgeOrNull(FinaleJudgmentInfo(123, 12, false))
+            val hasNext = judgeFinaleUseCase.judgeOrNull(FinaleJudgmentInfo(123, 12, true))
+
+            assertEquals(FinaleState.FINALE_CONFIRMED, finale?.state)
+            assertEquals(FinaleState.NOT_FINALE, hasNext?.state)
+        }
+    }
+
+    @Nested
+    @DisplayName("JudgeFinaleResult.isFinaleOrUnknown")
+    inner class IsFinaleOrUnknown {
+
+        @Test
+        @DisplayName("NOT_FINALE以外はtrueになる")
+        fun trueExceptNotFinale() {
+            assertTrue(JudgeFinaleResult(FinaleState.FINALE_CONFIRMED).isFinaleOrUnknown)
+            assertTrue(JudgeFinaleResult(FinaleState.UNKNOWN).isFinaleOrUnknown)
+            assertFalse(JudgeFinaleResult(FinaleState.NOT_FINALE).isFinaleOrUnknown)
         }
     }
 }

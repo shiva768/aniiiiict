@@ -20,6 +20,7 @@ import com.zelretch.aniiiiict.domain.usecase.LoadUnwatchedEpisodesUseCase
 import com.zelretch.aniiiiict.domain.usecase.SetWorkPriorityUseCase
 import com.zelretch.aniiiiict.domain.usecase.UpdateViewStateUseCase
 import com.zelretch.aniiiiict.domain.usecase.WatchEpisodeUseCase
+import com.zelretch.aniiiiict.domain.usecase.judgeOrNull
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -289,13 +290,11 @@ class LibraryViewModel @Inject constructor(
                 episodeIds = targets.map { it.id },
                 workId = entry.work.id,
                 currentStatus = entry.statusState ?: entry.work.viewerStatusState,
-                finaleInfo = entry.work.malAnimeId?.toIntOrNull()?.let { malId ->
-                    FinaleJudgmentInfo(
-                        malAnimeId = malId,
-                        lastEpisodeNumber = lastEpisode.number,
-                        lastEpisodeHasNext = lastEpisode.hasNextEpisode
-                    )
-                }
+                finaleInfo = FinaleJudgmentInfo.of(
+                    malAnimeId = entry.work.malAnimeId,
+                    episodeNumber = lastEpisode.number,
+                    hasNextEpisode = lastEpisode.hasNextEpisode
+                )
             )
             if (result.isSuccess) {
                 // 開いている未視聴一覧から次の話がわかるので、Annict に取り直しに行かない
@@ -326,9 +325,14 @@ class LibraryViewModel @Inject constructor(
      * 「見た」で記録した話が最終話かを MAL の話数で判定し、最終話ならダイアログを出す（Track と同じ基準）。
      */
     private suspend fun judgeFinale(entry: LibraryEntry, episodeNumber: Int?) {
-        val malAnimeId = entry.work.malAnimeId?.toIntOrNull() ?: return
         if (episodeNumber == null) return
-        if (judgeFinaleUseCase(episodeNumber, malAnimeId).isFinale) {
+        // 単話記録では次話情報（hasNextEpisode）を判定に渡していない（従来どおり）
+        val finaleInfo = FinaleJudgmentInfo.of(
+            malAnimeId = entry.work.malAnimeId,
+            episodeNumber = episodeNumber,
+            hasNextEpisode = null
+        )
+        if (judgeFinaleUseCase.judgeOrNull(finaleInfo)?.isFinale == true) {
             showFinaleConfirmation(entry, episodeNumber)
         }
     }
