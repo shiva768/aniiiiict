@@ -3,8 +3,8 @@ package com.zelretch.aniiiiict.ui.base
 /**
  * UI状態を表すsealed interface
  *
- * Now in Android パターンに準拠した、統一されたUI状態管理を提供する。
- * 全てのViewModelで同じパターンを使用することで、一貫性とテスタビリティを向上させる。
+ * Now in Android パターンに準拠した、Loading/Success/Error の UI 状態を表す。
+ * 現在は AnimeDetailViewModel で使用している。
  *
  * @param T データ型（Success時に保持するデータの型）
  *

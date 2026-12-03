@@ -3,7 +3,7 @@
 **Clean Architecture + MVVM**（"Now in Android" パターン準拠）。シングルモジュール（`:app`）。
 
 ## レイヤー構成
-- **UI Layer** (`ui/`): Jetpack Compose 画面 + ViewModel。状態は `UiState<T>`（Loading/Success/Error）を `StateFlow` で公開。
+- **UI Layer** (`ui/`): Jetpack Compose 画面 + ViewModel。状態は画面ごとの UI 状態クラス（例: `TrackUiState`）を `StateFlow` で公開。作品詳細だけは `UiState<T>`（Loading/Success/Error）を使う。
 - **Domain Layer** (`domain/`): `Result<T>` を返す UseCase。`DomainError` sealed class 階層で型付きエラー。シングルトンサービス（例: `LibrarySyncService`）が `StateFlow<SyncStatus>` でバックグラウンド同期状態を管理。
 - **Data Layer** (`data/`): Repository が API アクセスを抽象化。Annict（Apollo GraphQL）、AniList（Apollo GraphQL）、MyAnimeList（Retrofit REST）。Room（`data/local/`）がライブラリエントリのローカルキャッシュを提供。`AppDatabase` のバージョンは `fallbackToDestructiveMigration` で管理。
 
@@ -13,13 +13,15 @@ Composable Screen → ViewModel → UseCase → Repository → API Client/DataSt
 ```
 
 ## 主要パターン
-- **`UiState<T>`** sealed interface: 全画面が Loading/Success/Error を処理
+- **画面ごとの UI 状態クラス**: `TrackUiState` / `LibraryUiState` / `HistoryUiState` などの data class。`isLoading` や `error` をフィールドで持つ
+- **`UiState<T>`** sealed interface: Loading/Success/Error を表す。現在使っているのは `AnimeDetailViewModel` のみ
 - **`DomainError`** sealed class: Network, Auth, Api.ClientError, Api.ServerError, Business, Unknown, Unexpected
-- **`ErrorMapper`**: `DomainError` をユーザー向け日本語メッセージに変換。全 ViewModel に注入する
+- **`ErrorMapper`**: `DomainError` をユーザー向け日本語メッセージに変換。エラーを画面に出す ViewModel に注入する
 - **`launchWithMinLoadingTime()`**: 最低1秒のローディング表示を保証する ViewModel 拡張
 - **`Result<T>`**: Repository/UseCase からの明示的なエラー伝播に Kotlin Result を使用
 
 ## ViewModel テンプレート
+`UiState<T>` を使う場合の例（`AnimeDetailViewModel` と同じ形）。
 ```kotlin
 @HiltViewModel
 class XxxViewModel @Inject constructor(
