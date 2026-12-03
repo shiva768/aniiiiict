@@ -13,6 +13,7 @@ import com.zelretch.aniiiiict.domain.usecase.JudgeFinaleUseCase
 import com.zelretch.aniiiiict.domain.usecase.LoadProgramsUseCase
 import com.zelretch.aniiiiict.domain.usecase.UpdateViewStateUseCase
 import com.zelretch.aniiiiict.domain.usecase.WatchEpisodeUseCase
+import com.zelretch.aniiiiict.domain.usecase.judgeOrNull
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
 import com.zelretch.aniiiiict.ui.base.launchWithMinLoadingTime
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -193,13 +194,11 @@ class TrackViewModel @Inject constructor(
         if (targets.isEmpty()) return
         val episodeIds = targets.map { it.episode.id }
         val lastEpisode = targets.last().episode
-        val finaleInfo = program.work.malAnimeId?.toIntOrNull()?.let { malId ->
-            FinaleJudgmentInfo(
-                malAnimeId = malId,
-                lastEpisodeNumber = lastEpisode.number,
-                lastEpisodeHasNext = lastEpisode.hasNextEpisode
-            )
-        }
+        val finaleInfo = FinaleJudgmentInfo.of(
+            malAnimeId = program.work.malAnimeId,
+            episodeNumber = lastEpisode.number,
+            hasNextEpisode = lastEpisode.hasNextEpisode
+        )
         _uiState.update { it.copy(isRecording = true) }
         viewModelScope.launch {
             bulkRecordEpisodesUseCase(
@@ -209,14 +208,9 @@ class TrackViewModel @Inject constructor(
                 finaleInfo = finaleInfo
             ).onSuccess { result ->
                 _uiState.update { it.copy(isRecording = false, error = null) }
-                val finale = result.finaleResult
-                if (finale?.isFinale == true && lastEpisode.number != null) {
-                    _uiState.update {
-                        it.copy(
-                            showFinaleConfirmationForWorkId = program.work.id,
-                            showFinaleConfirmationForEpisodeNumber = lastEpisode.number
-                        )
-                    }
+                val episodeNumber = lastEpisode.number
+                if (result.finaleResult?.isFinale == true && episodeNumber != null) {
+                    showFinaleConfirmation(program.work.id, episodeNumber)
                 }
                 refresh()
             }.onFailure { e ->
@@ -232,26 +226,18 @@ class TrackViewModel @Inject constructor(
      * MAL への問い合わせだけを別コルーチンで走らせる。
      */
     private fun handleFinaleJudgement(episodeId: String, workId: String) {
-        val program = _uiState.value.allPrograms.find { it.work.id == workId }
-        val currentEpisode = program?.programs?.find { it.episode.id == episodeId }
-
-        if (program == null || currentEpisode?.episode?.number == null) {
-            return
-        }
-
-        val episodeNumber = currentEpisode.episode.number
-        val malAnimeId = program.work.malAnimeId ?: return
+        val program = _uiState.value.allPrograms.find { it.work.id == workId } ?: return
+        val episode = program.programs.find { it.episode.id == episodeId }?.episode
+        val finaleInfo = FinaleJudgmentInfo.of(
+            malAnimeId = program.work.malAnimeId,
+            episodeNumber = episode?.number,
+            hasNextEpisode = episode?.hasNextEpisode
+        ) ?: return
+        val episodeNumber = finaleInfo.lastEpisodeNumber ?: return
 
         viewModelScope.launch {
-            val judgeResult = judgeFinaleUseCase(episodeNumber, malAnimeId.toInt())
-
-            if (judgeResult.isFinale) {
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        showFinaleConfirmationForWorkId = workId,
-                        showFinaleConfirmationForEpisodeNumber = episodeNumber
-                    )
-                }
+            if (judgeFinaleUseCase.judgeOrNull(finaleInfo)?.isFinale == true) {
+                showFinaleConfirmation(workId, episodeNumber)
             }
         }
     }

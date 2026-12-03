@@ -820,10 +820,24 @@ class LibraryViewModelTest {
         fun recordNextEpisodeFinaleShowsConfirmation() = runTest(dispatcher) {
             val viewModel = createLoadedViewModel()
             coEvery { watchEpisodeUseCase(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase(11, 123) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
+            coEvery { judgeFinaleUseCase(11, 123, true) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
 
             viewModel.recordNextEpisode(entry)
 
+            assertEquals(FinaleConfirmation("entry1", "work1", 11), viewModel.uiState.value.finaleConfirmation)
+        }
+
+        @Test
+        @DisplayName("「見た」のあと未視聴一覧が取れないときは次の話の有無を渡さずに判定する")
+        fun recordNextEpisodeJudgesWithoutNextInfoWhenEpisodesUnavailable() = runTest(dispatcher) {
+            val viewModel = createLoadedViewModel()
+            coEvery { watchEpisodeUseCase(any(), any(), any()) } returns Result.success(Unit)
+            coEvery { loadUnwatchedEpisodesUseCase("work1", "ep11") } returns Result.failure(RuntimeException("x"))
+            coEvery { judgeFinaleUseCase(11, 123, null) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
+
+            viewModel.recordNextEpisode(entry)
+
+            coVerify { judgeFinaleUseCase(11, 123, null) }
             assertEquals(FinaleConfirmation("entry1", "work1", 11), viewModel.uiState.value.finaleConfirmation)
         }
 
@@ -832,7 +846,7 @@ class LibraryViewModelTest {
         fun confirmFinaleUpdatesStatus() = runTest(dispatcher) {
             val viewModel = createLoadedViewModel()
             coEvery { watchEpisodeUseCase(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase(11, 123) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
+            coEvery { judgeFinaleUseCase(11, 123, true) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
             coEvery { updateViewStateUseCase("work1", StatusState.WATCHED) } returns Result.success(Unit)
             viewModel.recordNextEpisode(entry)
 
@@ -850,7 +864,7 @@ class LibraryViewModelTest {
         fun dismissFinaleKeepsStatus() = runTest(dispatcher) {
             val viewModel = createLoadedViewModel()
             coEvery { watchEpisodeUseCase(any(), any(), any()) } returns Result.success(Unit)
-            coEvery { judgeFinaleUseCase(11, 123) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
+            coEvery { judgeFinaleUseCase(11, 123, true) } returns JudgeFinaleResult(FinaleState.FINALE_CONFIRMED)
             viewModel.recordNextEpisode(entry)
 
             viewModel.dismissFinale()
