@@ -201,6 +201,7 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+            assertInstanceOf(DomainError.BusinessError.RecordCreationFailed::class.java, result.exceptionOrNull())
         }
 
         @Test
@@ -344,6 +345,7 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+            assertInstanceOf(DomainError.ApiError.GraphQLError::class.java, result.exceptionOrNull())
         }
 
         @Test
@@ -471,6 +473,7 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+            assertInstanceOf(DomainError.BusinessError.RecordsLoadFailed::class.java, result.exceptionOrNull())
         }
 
         @Test
@@ -556,6 +559,7 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+            assertInstanceOf(DomainError.BusinessError.RecordDeletionFailed::class.java, result.exceptionOrNull())
         }
 
         @Test
@@ -642,6 +646,7 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+            assertInstanceOf(DomainError.BusinessError.StatusUpdateFailed::class.java, result.exceptionOrNull())
         }
 
         @Test

@@ -9,6 +9,9 @@ import com.annict.WorkDetailQuery
 import com.annict.WorkEpisodesQuery
 import com.annict.WorkSeriesListQuery
 import com.annict.type.StatusState
+import com.apollographql.apollo.api.ApolloResponse
+import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.exception.ApolloException
 import com.zelretch.aniiiiict.data.api.AnnictApolloClient
@@ -74,9 +77,7 @@ class AnnictRepositoryImpl @Inject constructor(
 
             Timber.i("GraphQLのレスポンス: ${response.data != null}, エラー: ${response.errors}")
 
-            if (response.hasErrors()) {
-                throw DomainError.BusinessError.RecordCreationFailed()
-            }
+            response.throwIfErrors { DomainError.BusinessError.RecordCreationFailed() }
         }
     }
 
@@ -104,9 +105,8 @@ class AnnictRepositoryImpl @Inject constructor(
 
             Timber.i("GraphQLのレスポンス: ${response.data != null}")
 
-            if (response.hasErrors()) {
-                Timber.e("GraphQLエラー: ${response.errors}")
-                throw DomainError.ApiError.GraphQLError("Programs query failed: ${response.errors}")
+            response.throwIfErrors { errors ->
+                DomainError.ApiError.GraphQLError("Programs query failed: $errors")
             }
 
             val programs = response.data?.viewer?.programs?.nodes
@@ -125,10 +125,7 @@ class AnnictRepositoryImpl @Inject constructor(
             context = "AnnictRepositoryImpl.getRecords"
         )
 
-        if (response.hasErrors()) {
-            Timber.e("GraphQLエラー: ${response.errors}")
-            throw DomainError.BusinessError.RecordsLoadFailed()
-        }
+        response.throwIfErrors { DomainError.BusinessError.RecordsLoadFailed() }
 
         val nodes = response.data?.viewer?.records?.nodes ?: emptyList()
         val pageInfo = response.data?.viewer?.records?.pageInfo
@@ -178,10 +175,7 @@ class AnnictRepositoryImpl @Inject constructor(
             context = "AnnictRepositoryImpl.deleteRecord"
         )
 
-        if (response.hasErrors()) {
-            Timber.e("GraphQLエラー: ${response.errors}")
-            throw DomainError.BusinessError.RecordDeletionFailed()
-        }
+        response.throwIfErrors { DomainError.BusinessError.RecordDeletionFailed() }
 
         Timber.i("記録を削除しました: $recordId")
     }
@@ -196,10 +190,7 @@ class AnnictRepositoryImpl @Inject constructor(
                 context = "AnnictRepositoryImpl.updateWorkStatus"
             )
 
-            if (response.hasErrors()) {
-                Timber.e("GraphQLエラー: ${response.errors}")
-                throw DomainError.BusinessError.StatusUpdateFailed()
-            }
+            response.throwIfErrors { DomainError.BusinessError.StatusUpdateFailed() }
 
             Timber.i("作品ステータスを更新しました: workId=$workId, state=$state")
         }
@@ -214,9 +205,8 @@ class AnnictRepositoryImpl @Inject constructor(
                 context = "AnnictRepositoryImpl.getWorkDetail"
             )
 
-            if (response.hasErrors()) {
-                Timber.e("GraphQLエラー: ${response.errors}")
-                throw DomainError.ApiError.GraphQLError("Work detail query failed: ${response.errors}")
+            response.throwIfErrors { errors ->
+                DomainError.ApiError.GraphQLError("Work detail query failed: $errors")
             }
 
             val node = response.data?.node
@@ -234,9 +224,8 @@ class AnnictRepositoryImpl @Inject constructor(
                 context = "AnnictRepositoryImpl.getWorkSeriesList"
             )
 
-            if (response.hasErrors()) {
-                Timber.e("GraphQLエラー: ${response.errors}")
-                throw DomainError.ApiError.GraphQLError("Work series list query failed: ${response.errors}")
+            response.throwIfErrors { errors ->
+                DomainError.ApiError.GraphQLError("Work series list query failed: $errors")
             }
 
             val node = response.data?.node
@@ -261,9 +250,8 @@ class AnnictRepositoryImpl @Inject constructor(
             context = "AnnictRepositoryImpl.getLibraryEntries"
         )
 
-        if (response.hasErrors()) {
-            Timber.e("GraphQLエラー: ${response.errors}")
-            throw DomainError.ApiError.GraphQLError("Library entries query failed: ${response.errors}")
+        response.throwIfErrors { errors ->
+            DomainError.ApiError.GraphQLError("Library entries query failed: $errors")
         }
 
         val libraryEntries = response.data?.viewer?.libraryEntries
@@ -287,9 +275,8 @@ class AnnictRepositoryImpl @Inject constructor(
                 operation = WorkEpisodesQuery(workId = workId, after = Optional.presentIfNotNull(after)),
                 context = "AnnictRepositoryImpl.getWorkEpisodes"
             )
-            if (response.hasErrors()) {
-                Timber.e("GraphQLエラー: ${response.errors}")
-                throw DomainError.ApiError.GraphQLError("Work episodes query failed: ${response.errors}")
+            response.throwIfErrors { errors ->
+                DomainError.ApiError.GraphQLError("Work episodes query failed: $errors")
             }
             val connection = response.data?.node?.onWork?.episodes ?: return@repeat
             connection.nodes?.filterNotNull()?.mapTo(episodes) { node ->
@@ -410,3 +397,13 @@ private inline fun firstEpisodeForWannaWatch(
     noEpisodes: Boolean,
     episodeFetcher: () -> Episode?
 ): Episode? = if (statusState == StatusState.WANNA_WATCH && !noEpisodes) episodeFetcher() else null
+
+/**
+ * GraphQLのエラーがあればログを出して [error] が返すDomainErrorをスローする
+ */
+private inline fun <D : Operation.Data> ApolloResponse<D>.throwIfErrors(error: (List<Error>?) -> DomainError) {
+    if (hasErrors()) {
+        Timber.e("GraphQLエラー: $errors")
+        throw error(errors)
+    }
+}
