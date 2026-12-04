@@ -43,9 +43,6 @@ data class TrackUiState(
     val availableYears: List<Int> = emptyList(),
     val availableChannels: List<String> = emptyList(),
     val allPrograms: List<ProgramWithWork> = emptyList(),
-    val selectedProgram: ProgramWithWork? = null,
-    val isDetailModalVisible: Boolean = false,
-    val isLoadingDetail: Boolean = false,
     val showFinaleConfirmationForWorkId: String? = null,
     val showFinaleConfirmationForEpisodeNumber: Int? = null,
     val isSearchOnlyMode: Boolean = false
@@ -314,34 +311,6 @@ class TrackViewModel @Inject constructor(
         val episode = program.programs.find { it.episode.number == episodeNumber }
         episode?.let {
             recordEpisode(it.episode.id, program.work.id, program.work.viewerStatusState)
-        }
-    }
-
-    override fun showDetailModal(program: ProgramWithWork) {
-        showUnwatchedEpisodes(program)
-    }
-
-    override fun hideDetailModal() {
-        hideDetail()
-    }
-
-    fun showUnwatchedEpisodes(program: ProgramWithWork) {
-        _uiState.update {
-            it.copy(
-                selectedProgram = program,
-                isDetailModalVisible = true,
-                isLoadingDetail = false
-            )
-        }
-    }
-
-    fun hideDetail() {
-        _uiState.update {
-            it.copy(
-                isDetailModalVisible = false,
-                selectedProgram = null,
-                isLoadingDetail = false
-            )
         }
     }
 

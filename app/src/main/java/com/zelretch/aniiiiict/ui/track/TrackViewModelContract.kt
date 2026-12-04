@@ -21,17 +21,6 @@ interface TrackViewModelContract : ViewModelContract<TrackUiState> {
     fun toggleFilterVisibility()
 
     /**
-     * 詳細モーダルを表示する
-     * @param program 対象の番組
-     */
-    fun showDetailModal(program: ProgramWithWork)
-
-    /**
-     * 詳細モーダルを閉じる
-     */
-    fun hideDetailModal()
-
-    /**
      * 最終話確認ダイアログを表示する
      * @param workId 作品ID
      * @param episodeNumber エピソード番号
