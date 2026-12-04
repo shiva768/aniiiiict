@@ -223,8 +223,22 @@ android {
     }
 }
 
+// Robolectric は android-all を実行時に Maven Central から直接取りに行き、CI でたびたび失敗する。
+// Gradle で解決した jar をオフラインで使わせ、Gradle のキャッシュとリトライに乗せる。
+val robolectricAndroidAll: Configuration by configurations.creating {
+    isTransitive = false
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val prepareRobolectricJars by tasks.registering(Copy::class) {
+    from(robolectricAndroidAll)
+    into(robolectricJarsDir)
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
+    dependsOn(prepareRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
 }
 
 // Roborazzi のスクショテストは debug の ui-test-manifest（ComponentActivity）前提のため、
@@ -294,6 +308,7 @@ dependencies {
     kspAndroidTest(libs.hilt.compiler)
     debugImplementation(libs.bundles.compose.debug)
     testImplementation(libs.robolectric)
+    robolectricAndroidAll(libs.robolectric.android.all)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.turbine)
