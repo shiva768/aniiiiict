@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.ProgramWithWork
+import com.zelretch.aniiiiict.ui.common.components.StatusChip
 import com.zelretch.aniiiiict.ui.common.components.episode.InlineUnwatchedEpisodeList
-import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 import com.zelretch.aniiiiict.ui.track.TrackUiState
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -111,10 +111,7 @@ private fun WorkInfoSection(programWithWork: ProgramWithWork) {
                     text = programWithWork.firstProgram.channel.name,
                     color = MaterialTheme.colorScheme.surfaceVariant
                 )
-                InfoTag(
-                    text = programWithWork.work.viewerStatusState.toJapaneseLabel(),
-                    color = MaterialTheme.colorScheme.tertiaryContainer
-                )
+                StatusChip(status = programWithWork.work.viewerStatusState)
             }
             val seasonMeta = buildSeasonMeta(programWithWork)
             if (seasonMeta.isNotEmpty()) {
