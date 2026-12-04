@@ -53,16 +53,6 @@ import com.zelretch.aniiiiict.domain.season.AnimeSeason
 import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 import com.zelretch.aniiiiict.ui.common.components.toStatusColor
 
-data class SearchScreenActions(
-    val onNavigateBack: () -> Unit,
-    val onQueryChange: (String) -> Unit,
-    val onPreviousSeason: () -> Unit,
-    val onNextSeason: () -> Unit,
-    val onRetry: () -> Unit,
-    val onLoadMore: () -> Unit,
-    val onWorkClick: (String) -> Unit
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(uiState: SearchUiState, actions: SearchScreenActions) {
