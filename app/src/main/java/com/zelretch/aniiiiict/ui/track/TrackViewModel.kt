@@ -54,13 +54,10 @@ data class TrackUiState(
 /**
  * 放送スケジュール画面のViewModel
  *
- * Now in Android パターンへの移行:
- * - BaseViewModelを削除し、明示的なエラーハンドリング
- * - launchWithMinLoadingTimeで最小ローディング時間を保証
- * - ErrorMapperによるユーザー向けメッセージ変換
- *
- * Note: 複雑な状態管理（フィルタ、モーダル、フィナーレ判定など）があるため、
- * 現時点では従来のUiStateパターンを維持。
+ * - launchWithMinLoadingTimeで最小ローディング時間を保証する
+ * - エラーはErrorMapperでユーザー向けメッセージに変換する
+ * - フィルタ・モーダル・フィナーレ判定など状態が多いため、
+ *   UiState<T>ではなく画面専用のTrackUiStateで状態を持つ
  */
 @Suppress("TooManyFunctions", "LongParameterList")
 @HiltViewModel

@@ -55,12 +55,9 @@ sealed interface BroadcastEpisodeModalEvent {
  * BroadcastEpisodeModal画面のViewModel
  * Track画面で放送スケジュールからエピソードを記録するために使用
  *
- * Now in Android パターンへの移行:
- * - ErrorMapperによるユーザー向けメッセージ変換
- * - 明示的なResult handling
- *
- * Note: イベント駆動型の複雑なUI状態管理があるため、
- * 現時点では従来のStateパターンを維持。
+ * - エラーはErrorMapperでユーザー向けメッセージに変換する
+ * - UseCaseのResultを明示的に扱う
+ * - イベント駆動で状態が複雑なため、UiState<T>ではなく画面専用の状態クラスで状態を持つ
  */
 @HiltViewModel
 class BroadcastEpisodeModalViewModel @Inject constructor(

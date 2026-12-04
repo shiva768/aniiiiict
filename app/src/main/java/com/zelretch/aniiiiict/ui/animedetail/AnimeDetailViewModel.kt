@@ -40,10 +40,8 @@ data class AnimeDetailData(
 /**
  * アニメ詳細画面のViewModel
  *
- * Now in Android パターンに準拠:
- * - BaseViewModelを使用せず、明示的なエラーハンドリング
- * - UiState<T> sealed interfaceによる統一された状態管理
- * - ErrorMapperによるユーザー向けメッセージ変換
+ * - UiState<T>（Loading / Success / Error）で状態を持つ
+ * - エラーはErrorMapperでユーザー向けメッセージに変換する
  */
 @HiltViewModel
 class AnimeDetailViewModel @Inject constructor(
