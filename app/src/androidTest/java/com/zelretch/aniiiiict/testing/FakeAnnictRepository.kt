@@ -96,9 +96,6 @@ open class FakeAnnictRepository : AnnictRepository {
 
     override suspend fun getWorkEpisodes(workId: String): Result<List<Episode>> = workEpisodesResult
 
-    override suspend fun searchWorks(
-        titles: List<String>?,
-        seasons: List<String>?,
-        after: String?
-    ): Result<WorksPage> = searchWorksResult
+    override suspend fun searchWorks(titles: List<String>?, seasons: List<String>?, after: String?): Result<WorksPage> =
+        searchWorksResult
 }
