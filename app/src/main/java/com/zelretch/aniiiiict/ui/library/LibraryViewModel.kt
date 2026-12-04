@@ -109,6 +109,10 @@ class LibraryViewModel @Inject constructor(
             }
     }
 
+    /**
+     * 1件だけ Annict から取り直して手元に反映する（作品をタップしたとき・詳細で変更があったとき）。
+     * 一覧を「更新中」に差し替えないので、スクロール位置はそのまま（シーズン内に見つからないときだけ全件同期になる）。
+     */
     fun onEntryUpdated(libraryEntryId: String) {
         viewModelScope.launch {
             librarySyncService.syncEntry(libraryEntryId)

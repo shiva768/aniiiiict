@@ -281,7 +281,11 @@ private fun LibraryEntryList(
                 LibraryEntryCard(
                     entry = entry,
                     isRecording = uiState.recordingEntryId == entry.id,
-                    onClick = { onNavigateToDetail(entry.work.id) },
+                    onClick = {
+                        // 別端末で記録した分を反映するため、その作品だけ Annict から取り直す
+                        viewModel.onEntryUpdated(entry.id)
+                        onNavigateToDetail(entry.work.id)
+                    },
                     onLongClick = { priorityTarget = entry },
                     onRecordNextEpisode = { viewModel.recordNextEpisode(entry) },
                     bulkEpisodes = uiState.bulkEpisodes.takeIf { uiState.bulkRecordEntryId == entry.id },

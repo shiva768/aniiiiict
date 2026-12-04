@@ -311,7 +311,7 @@ class LibraryScreenUITest {
     }
 
     @Test
-    fun libraryScreen_カードタップ_作品詳細へ遷移する() {
+    fun libraryScreen_カードタップ_作品を取り直して作品詳細へ遷移する() {
         // Arrange
         val mockViewModel = mockk<LibraryViewModel>(relaxed = true)
         val entry = LibraryEntry(
@@ -338,6 +338,8 @@ class LibraryScreenUITest {
 
         // Assert - インライン展開やモーダルではなく作品詳細へ遷移
         assert(navigatedWorkId == "work1")
+        // その作品だけ取り直す
+        verify { mockViewModel.onEntryUpdated("entry1") }
     }
 
     @Test
