@@ -6,6 +6,7 @@ import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.AnimeDetailInfo
 import com.zelretch.aniiiiict.data.model.ProgramWithWork
 import com.zelretch.aniiiiict.data.model.WorkPriority
+import com.zelretch.aniiiiict.domain.sync.LibrarySyncService
 import com.zelretch.aniiiiict.domain.usecase.GetAnimeDetailUseCase
 import com.zelretch.aniiiiict.domain.usecase.GetWorkPriorityUseCase
 import com.zelretch.aniiiiict.domain.usecase.SetWorkPriorityUseCase
@@ -49,6 +50,7 @@ class AnimeDetailViewModel @Inject constructor(
     private val updateViewStateUseCase: UpdateViewStateUseCase,
     private val getWorkPriorityUseCase: GetWorkPriorityUseCase,
     private val setWorkPriorityUseCase: SetWorkPriorityUseCase,
+    private val librarySyncService: LibrarySyncService,
     private val errorMapper: ErrorMapper
 ) : ViewModel() {
 
@@ -139,6 +141,8 @@ class AnimeDetailViewModel @Inject constructor(
                     Timber.e(e, "ステータス変更に失敗: $message")
                     return@launch
                 }
+            // ライブラリに無かった作品（さがす画面から開いた作品など）は手元のライブラリに足す
+            librarySyncService.addWorkIfMissing(currentData.animeDetailInfo.work, status)
             (_uiState.value as? UiState.Success)?.data?.let { data ->
                 _uiState.value = UiState.Success(data.copy(isStatusChanging = false, statusChanged = true))
             }

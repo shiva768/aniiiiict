@@ -21,6 +21,7 @@ import com.zelretch.aniiiiict.domain.usecase.SetWorkPriorityUseCase
 import com.zelretch.aniiiiict.domain.usecase.UpdateViewStateUseCase
 import com.zelretch.aniiiiict.domain.usecase.WatchEpisodeUseCase
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -521,7 +522,7 @@ class LibraryViewModelTest {
         }
 
         @Test
-        @DisplayName("onWorkStatusChangedで該当エントリーが無ければ何もしない")
+        @DisplayName("onWorkStatusChangedで該当エントリーが無ければAnnictには取り直さずRoomを読み直す")
         fun onWorkStatusChangedNoopWhenNotFound() = runTest(dispatcher) {
             // Given
             val entry = LibraryEntry(
@@ -536,12 +537,15 @@ class LibraryViewModelTest {
             val viewModel = createViewModel()
             viewModel.uiState.first { !it.isLoading }
 
+            clearMocks(loadLibraryEntriesUseCase, answers = false)
+
             // When: ライブラリに存在しない作品
             viewModel.onWorkStatusChanged("unknown-work", StatusState.STOP_WATCHING)
 
-            // Then: 再同期は呼ばれない
+            // Then: 再同期は呼ばれず、詳細画面で足されたエントリーを拾うため Room を読み直す
             coVerify(exactly = 0) { librarySyncService.syncEntry(any()) }
             coVerify(exactly = 0) { librarySyncService.applyStatus(any(), any()) }
+            coVerify(exactly = 1) { loadLibraryEntriesUseCase() }
         }
 
         @Test

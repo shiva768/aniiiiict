@@ -58,6 +58,9 @@ import com.zelretch.aniiiiict.ui.history.HistoryScreenActions
 import com.zelretch.aniiiiict.ui.history.HistoryViewModel
 import com.zelretch.aniiiiict.ui.library.LibraryScreen
 import com.zelretch.aniiiiict.ui.library.LibraryViewModel
+import com.zelretch.aniiiiict.ui.search.SearchScreen
+import com.zelretch.aniiiiict.ui.search.SearchScreenActions
+import com.zelretch.aniiiiict.ui.search.SearchViewModel
 import com.zelretch.aniiiiict.ui.settings.SettingsScreen
 import com.zelretch.aniiiiict.ui.settings.SettingsViewModel
 import com.zelretch.aniiiiict.ui.track.TrackScreen
@@ -73,7 +76,7 @@ fun AppNavigation(mainViewModel: MainViewModel) {
     val mainUiState by mainViewModel.uiState.collectAsState()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val items = listOf(Screen.Library, Screen.History, Screen.Settings)
+    val items = listOf(Screen.Library, Screen.Search, Screen.History, Screen.Settings)
     val selectedItem = navController.currentBackStackEntryAsState().value?.destination?.route
 
     // Track drawer state for potential future implementation
@@ -253,6 +256,20 @@ private fun AppNavHost(
                     navController.navigate("anime_detail/$workId")
                 }
             )
+        }
+        composable("search") {
+            val searchViewModel: SearchViewModel = hiltViewModel<SearchViewModel>()
+            val searchUiState by searchViewModel.uiState.collectAsState()
+            val actions = SearchScreenActions(
+                onNavigateBack = { navController.navigateUp() },
+                onQueryChange = { searchViewModel.updateQuery(it) },
+                onPreviousSeason = { searchViewModel.previousSeason() },
+                onNextSeason = { searchViewModel.nextSeason() },
+                onRetry = { searchViewModel.retry() },
+                onLoadMore = { searchViewModel.loadMore() },
+                onWorkClick = { workId -> navController.navigate("anime_detail/$workId") }
+            )
+            SearchScreen(uiState = searchUiState, actions = actions)
         }
         composable("anime_detail/{workId}") { backStackEntry ->
             AnimeDetailDestination(navController = navController, backStackEntry = backStackEntry)

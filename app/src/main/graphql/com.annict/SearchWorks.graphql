@@ -1,0 +1,28 @@
+query SearchWorks($titles: [String!], $seasons: [String!], $after: String) {
+  searchWorks(
+    first: 30
+    after: $after
+    titles: $titles
+    seasons: $seasons
+    orderBy: { field: WATCHERS_COUNT, direction: DESC }
+  ) {
+    pageInfo {
+      endCursor
+      hasNextPage
+    }
+    nodes {
+      id
+      title
+      seasonName
+      seasonYear
+      media
+      malAnimeId
+      viewerStatusState
+      noEpisodes
+      image {
+        recommendedImageUrl
+        facebookOgImageUrl
+      }
+    }
+  }
+}
