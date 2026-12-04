@@ -10,6 +10,7 @@ import com.zelretch.aniiiiict.data.model.Program
 import com.zelretch.aniiiiict.data.model.ProgramWithWork
 import com.zelretch.aniiiiict.data.model.Work
 import com.zelretch.aniiiiict.data.model.WorkPriority
+import com.zelretch.aniiiiict.domain.sync.LibrarySyncService
 import com.zelretch.aniiiiict.domain.usecase.GetAnimeDetailUseCase
 import com.zelretch.aniiiiict.domain.usecase.GetWorkPriorityUseCase
 import com.zelretch.aniiiiict.domain.usecase.SetWorkPriorityUseCase
@@ -45,6 +46,7 @@ class AnimeDetailViewModelTest {
     private lateinit var updateViewStateUseCase: UpdateViewStateUseCase
     private lateinit var getWorkPriorityUseCase: GetWorkPriorityUseCase
     private lateinit var setWorkPriorityUseCase: SetWorkPriorityUseCase
+    private lateinit var librarySyncService: LibrarySyncService
     private lateinit var errorMapper: ErrorMapper
     private lateinit var viewModel: AnimeDetailViewModel
 
@@ -55,6 +57,7 @@ class AnimeDetailViewModelTest {
         updateViewStateUseCase = mockk()
         getWorkPriorityUseCase = mockk()
         setWorkPriorityUseCase = mockk()
+        librarySyncService = mockk(relaxed = true)
         errorMapper = mockk(relaxed = true)
         coEvery { getWorkPriorityUseCase(any()) } returns WorkPriority.NONE
         viewModel = AnimeDetailViewModel(
@@ -62,6 +65,7 @@ class AnimeDetailViewModelTest {
             updateViewStateUseCase,
             getWorkPriorityUseCase,
             setWorkPriorityUseCase,
+            librarySyncService,
             errorMapper
         )
     }
@@ -205,6 +209,25 @@ class AnimeDetailViewModelTest {
         }
 
         @Test
+        @DisplayName("成功時にライブラリに無い作品なら手元のライブラリに足す")
+        fun onSuccessAddsWorkToLibrary() = runTest {
+            // Given
+            val programWithWork = createSampleProgramWithWork()
+            val animeDetailInfo = createSampleAnimeDetailInfo()
+            coEvery { getAnimeDetailUseCase(programWithWork) } returns Result.success(animeDetailInfo)
+            coEvery { updateViewStateUseCase(any(), any()) } returns Result.success(Unit)
+            viewModel.loadAnimeDetail(programWithWork)
+            testScheduler.advanceUntilIdle()
+
+            // When
+            viewModel.changeStatus(StatusState.WANNA_WATCH)
+            testScheduler.advanceUntilIdle()
+
+            // Then
+            coVerify { librarySyncService.addWorkIfMissing(animeDetailInfo.work, StatusState.WANNA_WATCH) }
+        }
+
+        @Test
         @DisplayName("失敗時にステータスが元に戻りエラーメッセージが表示される")
         fun onFailure() = runTest {
             // Given
@@ -227,6 +250,7 @@ class AnimeDetailViewModelTest {
             assertEquals("ステータス変更に失敗しました", state.data.statusChangeError)
             // 失敗時はフラグを立てない（遷移元を無駄にリフレッシュしない）
             assertEquals(false, state.data.statusChanged)
+            coVerify(exactly = 0) { librarySyncService.addWorkIfMissing(any(), any()) }
         }
     }
 

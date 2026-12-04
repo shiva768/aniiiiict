@@ -5,7 +5,9 @@ import com.zelretch.aniiiiict.data.local.LibraryEntryDao
 import com.zelretch.aniiiiict.data.local.LibraryEntryEntity
 import com.zelretch.aniiiiict.data.local.toEntity
 import com.zelretch.aniiiiict.data.model.Episode
+import com.zelretch.aniiiiict.data.model.Work
 import com.zelretch.aniiiiict.data.repository.AnnictRepository
+import com.zelretch.aniiiiict.domain.season.AnimeSeason
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +79,35 @@ class LibrarySyncService @Inject constructor(
             }
             .onFailure { e ->
                 Timber.e(e, "エントリー更新失敗: id=$libraryEntryId")
+            }
+    }
+
+    /**
+     * ライブラリに無い作品にステータスを付けたとき（さがす画面から開いた作品など）、その作品のエントリーを手元に足す。
+     * ライブラリの対象外のステータス・既に手元にある作品は何もしない。
+     * syncEntry と同じく作品のシーズンで絞った一覧から探す。シーズン不明なら全件同期に任せる。
+     */
+    suspend fun addWorkIfMissing(work: Work, status: StatusState) {
+        if (status !in targetStates) return
+        if (libraryEntryDao.getByWorkId(work.id) != null) return
+        val season = AnimeSeason.of(work.seasonYear, work.seasonName)
+        if (season == null) {
+            Timber.i("シーズン不明のため全件同期: workId=${work.id}")
+            sync()
+            return
+        }
+        fetchAllPages(seasons = listOf(season.toAnnictParam()))
+            .onSuccess { entries ->
+                val entry = entries.firstOrNull { it.work.id == work.id }
+                if (entry != null) {
+                    libraryEntryDao.upsert(entry.toEntity())
+                    Timber.i("ライブラリに追加: workId=${work.id}")
+                } else {
+                    Timber.w("シーズン内に見つからないため追加しない: workId=${work.id}, season=$season")
+                }
+            }
+            .onFailure { e ->
+                Timber.e(e, "ライブラリへの追加に失敗: workId=${work.id}")
             }
     }
 

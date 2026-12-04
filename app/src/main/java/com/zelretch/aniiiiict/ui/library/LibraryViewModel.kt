@@ -119,10 +119,14 @@ class LibraryViewModel @Inject constructor(
     /**
      * 詳細画面などで作品のステータスが変更されたとき、workId から該当エントリーを引いて手元に反映する。
      * 変更後のステータスはわかっているので Annict には取り直しに行かない（全件同期でスクロール位置が飛ぶため）。
-     * ライブラリに存在しない作品（該当エントリー無し）の場合は何もしない。
+     * ライブラリに無かった作品（さがす画面から開いた作品など）は、詳細画面の側で手元に足しているので Room から読み直す。
      */
     fun onWorkStatusChanged(workId: String, status: StatusState?) {
-        val entryId = _uiState.value.allEntries.firstOrNull { it.work.id == workId }?.id ?: return
+        val entryId = _uiState.value.allEntries.firstOrNull { it.work.id == workId }?.id
+        if (entryId == null) {
+            viewModelScope.launch { loadFromRoom() }
+            return
+        }
         if (status == null) {
             onEntryUpdated(entryId)
             return

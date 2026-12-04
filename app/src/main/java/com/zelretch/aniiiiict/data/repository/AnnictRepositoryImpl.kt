@@ -2,6 +2,7 @@ package com.zelretch.aniiiiict.data.repository
 
 import com.annict.CreateRecordMutation
 import com.annict.DeleteRecordMutation
+import com.annict.SearchWorksQuery
 import com.annict.UpdateStatusMutation
 import com.annict.ViewerProgramsQuery
 import com.annict.ViewerRecordsQuery
@@ -25,6 +26,7 @@ import com.zelretch.aniiiiict.data.model.PaginatedRecords
 import com.zelretch.aniiiiict.data.model.Record
 import com.zelretch.aniiiiict.data.model.Work
 import com.zelretch.aniiiiict.data.model.WorkImage
+import com.zelretch.aniiiiict.data.model.WorksPage
 import com.zelretch.aniiiiict.domain.error.DomainError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -297,6 +299,48 @@ class AnnictRepositoryImpl @Inject constructor(
         Timber.w("エピソード一覧が上限に達したため打ち切り: workId=$workId, ${episodes.size}件")
         episodes
     }
+
+    override suspend fun searchWorks(titles: List<String>?, seasons: List<String>?, after: String?): Result<WorksPage> =
+        executeApiRequest("searchWorks") {
+            Timber.i("作品検索を開始: titles=$titles, seasons=$seasons, after=$after")
+            val response = annictApolloClient.executeQuery(
+                operation = SearchWorksQuery(
+                    titles = Optional.presentIfNotNull(titles),
+                    seasons = Optional.presentIfNotNull(seasons),
+                    after = Optional.presentIfNotNull(after)
+                ),
+                context = "AnnictRepositoryImpl.searchWorks"
+            )
+            response.throwIfErrors { errors ->
+                DomainError.ApiError.GraphQLError("Search works query failed: $errors")
+            }
+            val connection = response.data?.searchWorks
+            val works = connection?.nodes?.filterNotNull()?.map { node ->
+                Work(
+                    id = node.id,
+                    title = node.title,
+                    seasonName = node.seasonName,
+                    seasonYear = node.seasonYear,
+                    media = node.media.rawValue,
+                    malAnimeId = node.malAnimeId,
+                    // 未登録の作品は null が返る
+                    viewerStatusState = node.viewerStatusState ?: StatusState.NO_STATE,
+                    noEpisodes = node.noEpisodes,
+                    image = node.image?.let { image ->
+                        WorkImage(
+                            recommendedImageUrl = image.recommendedImageUrl,
+                            facebookOgImageUrl = image.facebookOgImageUrl
+                        )
+                    }
+                )
+            } ?: emptyList()
+            Timber.i("作品検索完了: ${works.size}件, hasNextPage=${connection?.pageInfo?.hasNextPage}")
+            WorksPage(
+                works = works,
+                hasNextPage = connection?.pageInfo?.hasNextPage == true,
+                endCursor = connection?.pageInfo?.endCursor
+            )
+        }
 
     private fun mapToLibraryEntry(node: com.annict.ViewerLibraryEntriesQuery.Node): LibraryEntry? {
         val viewerStatus = node.work.viewerStatusState ?: return null

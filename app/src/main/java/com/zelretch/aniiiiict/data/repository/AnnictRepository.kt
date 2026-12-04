@@ -7,6 +7,7 @@ import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.Episode
 import com.zelretch.aniiiiict.data.model.LibraryEntriesPage
 import com.zelretch.aniiiiict.data.model.PaginatedRecords
+import com.zelretch.aniiiiict.data.model.WorksPage
 
 interface AnnictRepository {
     suspend fun isAuthenticated(): Boolean
@@ -29,4 +30,14 @@ interface AnnictRepository {
 
     /** 作品の全エピソードを話数順で取得する（ページングは内部で辿る） */
     suspend fun getWorkEpisodes(workId: String): Result<List<Episode>>
+
+    /**
+     * Annict 全体から作品を探す（ウォッチャー数の多い順）。
+     * titles でタイトル検索、seasons（"2024-autumn" 形式）でシーズンを絞る。
+     */
+    suspend fun searchWorks(
+        titles: List<String>? = null,
+        seasons: List<String>? = null,
+        after: String? = null
+    ): Result<WorksPage>
 }

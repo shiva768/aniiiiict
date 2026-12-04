@@ -14,6 +14,9 @@ abstract class LibraryEntryDao {
     @Query("SELECT * FROM library_entries WHERE id = :id")
     abstract suspend fun getById(id: String): LibraryEntryEntity?
 
+    @Query("SELECT * FROM library_entries WHERE workId = :workId LIMIT 1")
+    abstract suspend fun getByWorkId(workId: String): LibraryEntryEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertAll(entries: List<LibraryEntryEntity>)
 
