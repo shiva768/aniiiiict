@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.ProgramWithWork
 import com.zelretch.aniiiiict.ui.track.components.FilterBottomSheet
@@ -328,18 +327,5 @@ private fun TrackScreenContent(
             },
             onDismiss = { viewModel.toggleFilterVisibility() }
         )
-    }
-
-    if (uiState.isDetailModalVisible) {
-        val broadcastEpisodeModalViewModel = hiltViewModel<BroadcastEpisodeModalViewModel>()
-        uiState.selectedProgram?.let { program ->
-            BroadcastEpisodeModal(
-                programWithWork = program,
-                isLoading = uiState.isLoadingDetail,
-                onDismiss = { viewModel.hideDetail() },
-                broadcastEpisodeModalViewModel,
-                onRefresh = onRefresh
-            )
-        }
     }
 }

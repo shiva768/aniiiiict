@@ -66,42 +66,6 @@ class TrackViewModelAdditionalTest {
         }
 
         @Test
-        @DisplayName("詳細モーダルの状態遷移が適切に行われる")
-        fun detailModal() = runTest {
-            // Given
-            data class DetailModalState(
-                val isVisible: Boolean = false,
-                val selectedProgramId: String? = null,
-                val isLoading: Boolean = false
-            )
-
-            var state = DetailModalState()
-
-            // When: 詳細表示
-            state = state.copy(
-                isVisible = true,
-                selectedProgramId = "program123",
-                isLoading = false
-            )
-
-            // Then
-            assertTrue(state.isVisible)
-            assertEquals("program123", state.selectedProgramId)
-            assertFalse(state.isLoading)
-
-            // When: 詳細非表示
-            state = state.copy(
-                isVisible = false,
-                selectedProgramId = null,
-                isLoading = false
-            )
-
-            // Then
-            assertFalse(state.isVisible)
-            assertNull(state.selectedProgramId)
-        }
-
-        @Test
         @DisplayName("最終話確認ダイアログの状態が適切に管理される")
         fun finaleDialog() = runTest {
             // Given
@@ -219,9 +183,6 @@ class TrackViewModelAdditionalTest {
             assertNull(initialState.recordingSuccess)
             assertFalse(initialState.isFilterVisible)
             assertEquals(emptyList<Any>(), initialState.allPrograms)
-            assertNull(initialState.selectedProgram)
-            assertFalse(initialState.isDetailModalVisible)
-            assertFalse(initialState.isLoadingDetail)
             assertNull(initialState.showFinaleConfirmationForWorkId)
             assertNull(initialState.showFinaleConfirmationForEpisodeNumber)
         }
