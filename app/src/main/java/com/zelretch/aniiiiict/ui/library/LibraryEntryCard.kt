@@ -48,6 +48,7 @@ import coil.compose.AsyncImage
 import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.LibraryEntry
 import com.zelretch.aniiiiict.data.model.WorkPriority
+import com.zelretch.aniiiiict.ui.common.components.StatusChip
 import com.zelretch.aniiiiict.ui.common.components.episode.InlineUnwatchedEpisodeList
 import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 import com.zelretch.aniiiiict.ui.common.components.toStatusColor
@@ -102,10 +103,7 @@ internal fun LibraryEntryCard(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             entry.statusState?.let { status ->
-                                StatusChip(
-                                    text = status.toJapaneseLabel(),
-                                    color = statusColor ?: status.toStatusColor()
-                                )
+                                StatusChip(status = status)
                             }
                             PriorityChip(priority = entry.priority)
                         }
@@ -270,24 +268,6 @@ private fun LibraryBulkEpisodes(state: BulkEpisodesState?, isRecording: Boolean,
                 modifier = modifier
             )
         }
-    }
-}
-
-@Composable
-private fun StatusChip(text: String, color: Color) {
-    Surface(
-        color = color,
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.height(22.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

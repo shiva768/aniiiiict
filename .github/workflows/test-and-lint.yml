@@ -45,3 +45,27 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
+
+      # PR に貼るための画面キャプチャを撮り、artifact として残す（参照画像との比較はしない）
+      - name: Record screenshots
+        if: github.event_name == 'pull_request'
+        run: ./gradlew testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true
+
+      - name: Upload screenshots
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/src/test/screenshots
+
+      # artifact を取り出せない環境からも画像を拾えるよう、base64 でログに出す
+      - name: Print screenshots
+        if: github.event_name == 'pull_request'
+        run: |
+          for f in app/src/test/screenshots/*.png; do
+            echo "::group::$(basename "$f")"
+            echo "BEGIN_SCREENSHOT $(basename "$f")"
+            base64 -w 76 "$f"
+            echo "END_SCREENSHOT"
+            echo "::endgroup::"
+          done

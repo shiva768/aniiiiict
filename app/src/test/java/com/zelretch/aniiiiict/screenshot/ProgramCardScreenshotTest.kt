@@ -42,14 +42,14 @@ class ProgramCardScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun sampleProgram(): ProgramWithWork {
+    private fun sampleProgram(status: StatusState): ProgramWithWork {
         val work = Work(
             id = "1",
             title = "サンプルアニメ タイトル",
             seasonName = SeasonName.SPRING,
             seasonYear = 2024,
             media = "TV",
-            viewerStatusState = StatusState.WATCHING
+            viewerStatusState = status
         )
         val programs = (0..2).map { i ->
             Program(
@@ -71,11 +71,11 @@ class ProgramCardScreenshotTest {
         }
     }
 
-    private fun renderCard(dark: Boolean) {
+    private fun renderCard(dark: Boolean, status: StatusState = StatusState.WATCHING) {
         composeRule.setContent {
             CardHost(dark = dark) {
                 ProgramCard(
-                    programWithWork = sampleProgram(),
+                    programWithWork = sampleProgram(status),
                     onRecordEpisode = { _, _, _ -> },
                     onBulkRecordUpTo = {},
                     onShowAnimeDetail = {},
@@ -102,5 +102,11 @@ class ProgramCardScreenshotTest {
         renderCard(dark = false)
         composeRule.onNodeWithText("まとめて").performClick()
         composeRule.onRoot().captureRoboImage("src/test/screenshots/ProgramCard_expanded_light.png")
+    }
+
+    @Test
+    fun programCard_見たい_light() {
+        renderCard(dark = false, status = StatusState.WANNA_WATCH)
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/ProgramCard_wannaWatch_light.png")
     }
 }
