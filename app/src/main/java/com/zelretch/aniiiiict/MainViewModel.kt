@@ -33,11 +33,8 @@ data class MainUiState(
 /**
  * メイン画面のViewModel
  *
- * Now in Android パターンへの移行:
- * - BaseViewModelを削除し、明示的なエラーハンドリング
- * - ErrorMapperによるユーザー向けメッセージ変換
- *
- * Note: 認証フローの複雑さから、現時点では従来のUiStateパターンを維持。
+ * - エラーはErrorMapperでユーザー向けメッセージに変換する
+ * - 認証フローが複雑なため、UiState<T>ではなく画面専用のMainUiStateで状態を持つ
  */
 @HiltViewModel
 class MainViewModel @Inject constructor(
