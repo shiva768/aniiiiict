@@ -42,7 +42,7 @@ class ProgramCardScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun sampleProgram(status: StatusState): ProgramWithWork {
+    private fun sampleProgram(status: StatusState, channelName: String): ProgramWithWork {
         val work = Work(
             id = "1",
             title = "サンプルアニメ タイトル",
@@ -55,7 +55,7 @@ class ProgramCardScreenshotTest {
             Program(
                 id = "prog$i",
                 startedAt = LocalDateTime.of(2024, 4, 1 + i, 23, 0),
-                channel = Channel(name = "テレビ東京"),
+                channel = Channel(name = channelName),
                 episode = Episode(id = "ep$i", title = "エピソード${i + 1}", numberText = "${i + 1}", number = i + 1)
             )
         }
@@ -71,11 +71,11 @@ class ProgramCardScreenshotTest {
         }
     }
 
-    private fun renderCard(dark: Boolean, status: StatusState = StatusState.WATCHING) {
+    private fun renderCard(dark: Boolean, status: StatusState = StatusState.WATCHING, channelName: String = "テレビ東京") {
         composeRule.setContent {
             CardHost(dark = dark) {
                 ProgramCard(
-                    programWithWork = sampleProgram(status),
+                    programWithWork = sampleProgram(status, channelName),
                     onRecordEpisode = { _, _, _ -> },
                     onBulkRecordUpTo = {},
                     onShowAnimeDetail = {},
@@ -108,5 +108,11 @@ class ProgramCardScreenshotTest {
     fun programCard_見たい_light() {
         renderCard(dark = false, status = StatusState.WANNA_WATCH)
         composeRule.onRoot().captureRoboImage("src/test/screenshots/ProgramCard_wannaWatch_light.png")
+    }
+
+    @Test
+    fun programCard_ABEMA_light() {
+        renderCard(dark = false, channelName = "ABEMA")
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/ProgramCard_abema_light.png")
     }
 }
