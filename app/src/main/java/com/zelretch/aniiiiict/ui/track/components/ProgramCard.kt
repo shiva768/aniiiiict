@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Image
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,10 +109,7 @@ private fun WorkInfoSection(programWithWork: ProgramWithWork) {
                 modifier = Modifier.testTag("work_title_${programWithWork.work.id}")
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                InfoTag(
-                    text = programWithWork.firstProgram.channel.name,
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                )
+                ChannelTag(programWithWork = programWithWork)
                 StatusChip(status = programWithWork.work.viewerStatusState)
             }
             val seasonMeta = buildSeasonMeta(programWithWork)
@@ -291,6 +290,47 @@ private fun RecordButton(
             text = if (recordingSuccess) "記録済み" else "この話を記録",
             style = MaterialTheme.typography.labelMedium
         )
+    }
+}
+
+@Composable
+private fun ChannelTag(programWithWork: ProgramWithWork) {
+    val channelName = programWithWork.firstProgram.channel.name
+    if (!AbemaLink.isAbema(channelName)) {
+        InfoTag(text = channelName, color = MaterialTheme.colorScheme.surfaceVariant)
+        return
+    }
+    // ABEMA のときだけタップで ABEMA の検索結果を開く（カードのほかの場所は詳細画面のまま）
+    val context = LocalContext.current
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    Surface(
+        color = color,
+        shape = RoundedCornerShape(6.dp),
+        modifier = Modifier
+            .height(22.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable { AbemaLink.open(context, programWithWork.work.title) }
+            .testTag("abema_link_${programWithWork.work.id}")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = channelName,
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColorFor(color),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = "ABEMAで検索",
+                tint = contentColorFor(color),
+                modifier = Modifier.size(12.dp)
+            )
+        }
     }
 }
 
