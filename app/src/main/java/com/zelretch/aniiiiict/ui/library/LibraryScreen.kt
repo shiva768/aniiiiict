@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zelretch.aniiiiict.data.model.LibraryEntry
 import com.zelretch.aniiiiict.data.model.WorkPriority
+import com.zelretch.aniiiiict.ui.common.components.CardGrid
 import com.zelretch.aniiiiict.ui.common.components.episode.FinaleConfirmDialog
 import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 
@@ -269,13 +271,16 @@ private fun LibraryEntryList(
     val sections = uiState.entries.groupBy { it.priority }
     val showHeaders = sections.keys.any { it != WorkPriority.NONE }
 
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = CardGrid.columns,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         sections.forEach { (priority, entries) ->
             if (showHeaders) {
-                item(key = "header_${priority.name}") { LibrarySectionHeader(priority, entries.size) }
+                item(key = "header_${priority.name}", span = { GridItemSpan(maxLineSpan) }) {
+                    LibrarySectionHeader(priority, entries.size)
+                }
             }
             items(entries, key = { it.work.id }) { entry ->
                 LibraryEntryCard(

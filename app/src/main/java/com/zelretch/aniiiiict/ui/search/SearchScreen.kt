@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -50,6 +51,7 @@ import com.annict.type.SeasonName
 import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.Work
 import com.zelretch.aniiiiict.domain.season.AnimeSeason
+import com.zelretch.aniiiiict.ui.common.components.CardGrid
 import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 import com.zelretch.aniiiiict.ui.common.components.toStatusColor
 
@@ -187,7 +189,8 @@ private fun SearchContent(uiState: SearchUiState, actions: SearchScreenActions) 
 
 @Composable
 private fun SearchResultList(uiState: SearchUiState, actions: SearchScreenActions) {
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = CardGrid.columns,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -196,7 +199,7 @@ private fun SearchResultList(uiState: SearchUiState, actions: SearchScreenAction
             SearchWorkCard(work = work, onClick = { actions.onWorkClick(work.id) })
         }
         if (uiState.hasNextPage || uiState.error != null) {
-            item(key = "load_more") {
+            item(key = "load_more", span = { GridItemSpan(maxLineSpan) }) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (uiState.isLoadingMore) {
                         CircularProgressIndicator(modifier = Modifier.padding(8.dp))
