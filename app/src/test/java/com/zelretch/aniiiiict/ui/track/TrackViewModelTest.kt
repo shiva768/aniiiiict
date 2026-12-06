@@ -162,6 +162,70 @@ class TrackViewModelTest {
     }
 
     @Nested
+    @DisplayName("検索キーワードの入力")
+    inner class SearchQueryInput {
+
+        @Test
+        @DisplayName("入力するとその場で一覧が絞り込まれる")
+        fun filtersImmediately() = runTest(dispatcher) {
+            // When
+            viewModel.updateSearchQuery("フリーレン")
+
+            // Then
+            assertEquals("フリーレン", viewModel.uiState.value.filterState.searchQuery)
+            verify { programFilterManager.filterPrograms(any(), match { it.searchQuery == "フリーレン" }) }
+        }
+
+        @Test
+        @DisplayName("保存は打ち終わってから最後のキーワードで1回だけ行う")
+        fun savesOnceAfterTyping() = runTest(dispatcher) {
+            // When
+            viewModel.updateSearchQuery("フ")
+            viewModel.updateSearchQuery("フリ")
+            viewModel.updateSearchQuery("フリー")
+            dispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            coVerify(exactly = 1) { programFilterManager.updateFilterState(any()) }
+            coVerify { programFilterManager.updateFilterState(match { it.searchQuery == "フリー" }) }
+        }
+
+        @Test
+        @DisplayName("保存済みの値が入力より遅れて届いてもキーワードは巻き戻らない")
+        fun staleSavedQueryDoesNotOverwrite() = runTest(dispatcher) {
+            // Given - 一覧を読み込み済みにする
+            coEvery { loadProgramsUseCase.invoke() } returns Result.success(listOf(createTestProgram("w1", "e1")))
+            filterStateFlow.value = FilterState(selectedMedia = setOf("TV"))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            // When - 「フリ」まで打った後に、ひとつ前の「フ」の保存値が届く
+            viewModel.updateSearchQuery("フリ")
+            filterStateFlow.value = FilterState(selectedMedia = setOf("TV"), searchQuery = "フ")
+
+            // Then
+            assertEquals("フリ", viewModel.uiState.value.filterState.searchQuery)
+            assertEquals(setOf("TV"), viewModel.uiState.value.filterState.selectedMedia)
+        }
+
+        @Test
+        @DisplayName("検索専用モードは打ち直しても保たれ、キーワードを空にすると解除される")
+        fun searchOnlyModeKeptWhileTyping() = runTest(dispatcher) {
+            // Given
+            filterStateFlow.value = FilterState(searchQuery = "テスト", showOnlyAired = true)
+            dispatcher.scheduler.advanceUntilIdle()
+            viewModel.toggleSearchOnlyMode()
+
+            // When / Then
+            viewModel.updateSearchQuery("テス")
+            assertEquals(true, viewModel.uiState.value.isSearchOnlyMode)
+            verify { programFilterManager.filterPrograms(any(), match { it.searchQuery == "テス" && !it.showOnlyAired }) }
+
+            viewModel.updateSearchQuery("")
+            assertEquals(false, viewModel.uiState.value.isSearchOnlyMode)
+        }
+    }
+
+    @Nested
     @DisplayName("タイトル検索のみモード")
     inner class SearchOnlyMode {
 

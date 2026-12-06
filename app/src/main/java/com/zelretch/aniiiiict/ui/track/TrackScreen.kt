@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -29,6 +30,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,6 +46,7 @@ import com.zelretch.aniiiiict.ui.track.components.FilterOptions
 import com.zelretch.aniiiiict.ui.track.components.FilterSummaryRow
 import com.zelretch.aniiiiict.ui.track.components.ProgramCard
 import com.zelretch.aniiiiict.ui.track.components.ProgramCardPlaceholder
+import com.zelretch.aniiiiict.ui.track.components.TrackSearchBar
 import com.zelretch.aniiiiict.ui.track.components.appliedCount
 
 private const val SHIMMER_ITEM_COUNT = 10
@@ -55,9 +61,13 @@ fun TrackScreen(
     onMenuClick: () -> Unit,
     onShowAnimeDetail: (ProgramWithWork) -> Unit = {}
 ) {
+    // 検索欄は虫眼鏡で開き、×で閉じる。キーワードが残っている間は開いたままにする
+    var isSearchOpen by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(topBar = {
         TrackTopAppBar(
             appliedCount = uiState.filterState.appliedCount(),
+            onSearchClick = { isSearchOpen = true },
             onFilterClick = { viewModel.toggleFilterVisibility() },
             onMenuClick = onMenuClick
         )
@@ -73,6 +83,11 @@ fun TrackScreen(
             modifier = Modifier.padding(paddingValues),
             uiState = uiState,
             viewModel = viewModel,
+            isSearchOpen = isSearchOpen,
+            onCloseSearch = {
+                isSearchOpen = false
+                viewModel.updateSearchQuery("")
+            },
             onRefresh = onRefresh,
             onRecordEpisode = onRecordEpisode,
             onShowAnimeDetail = onShowAnimeDetail
@@ -174,7 +189,12 @@ private fun SearchOnlySuggestion(onSearchOnly: () -> Unit, modifier: Modifier = 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TrackTopAppBar(appliedCount: Int, onFilterClick: () -> Unit, onMenuClick: () -> Unit) {
+private fun TrackTopAppBar(
+    appliedCount: Int,
+    onSearchClick: () -> Unit,
+    onFilterClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
     TopAppBar(
         title = {
             Text(
@@ -191,6 +211,9 @@ private fun TrackTopAppBar(appliedCount: Int, onFilterClick: () -> Unit, onMenuC
             }
         },
         actions = {
+            IconButton(onClick = onSearchClick) {
+                Icon(imageVector = Icons.Default.Search, contentDescription = "検索")
+            }
             IconButton(onClick = onFilterClick) {
                 BadgedBox(badge = {
                     if (appliedCount > 0) {
@@ -274,6 +297,8 @@ private fun TrackScreenContent(
     modifier: Modifier = Modifier,
     uiState: TrackUiState,
     viewModel: TrackViewModel,
+    isSearchOpen: Boolean,
+    onCloseSearch: () -> Unit,
     onRefresh: () -> Unit,
     onRecordEpisode: (String, String, StatusState) -> Unit,
     onShowAnimeDetail: (ProgramWithWork) -> Unit
@@ -288,11 +313,19 @@ private fun TrackScreenContent(
         state = rememberPullToRefreshState()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 使用中のみ表示される検索・フィルターの要約行（非使用時はゼロ占有）
+            if (isSearchOpen || uiState.filterState.searchQuery.isNotEmpty()) {
+                TrackSearchBar(
+                    query = uiState.filterState.searchQuery,
+                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                    onClose = onCloseSearch,
+                    requestFocus = isSearchOpen
+                )
+            }
+
+            // 使用中のみ表示されるフィルターの要約行（非使用時はゼロ占有）
             FilterSummaryRow(
                 filterState = uiState.filterState,
-                onOpenSheet = { viewModel.toggleFilterVisibility() },
-                onClearSearch = { viewModel.updateFilter(uiState.filterState.copy(searchQuery = "")) }
+                onOpenSheet = { viewModel.toggleFilterVisibility() }
             )
 
             if (isInitialLoad) {

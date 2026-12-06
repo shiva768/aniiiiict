@@ -8,22 +8,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -56,8 +48,9 @@ fun FilterState.appliedCount(): Int =
     selectedMedia.size + selectedSeason.size + selectedYear.size + selectedChannel.size + selectedStatus.size
 
 /**
- * 検索・フィルターを1枚に集約したボトムシート。チップはドラフトを編集し、
+ * フィルターを1枚に集約したボトムシート。チップはドラフトを編集し、
  * 「N件を表示」で結果数を事前提示してから適用する。
+ * キーワード検索は入力中に一覧へ反映したいので、シートではなく一覧上部の [TrackSearchBar] で行う。
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -90,22 +83,6 @@ fun FilterBottomSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
-                value = draft.searchQuery,
-                onValueChange = { draft = draft.copy(searchQuery = it) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("作品名やチャンネル名で検索") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "検索") },
-                trailingIcon = {
-                    if (draft.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { draft = draft.copy(searchQuery = "") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "クリア")
-                        }
-                    }
-                },
-                singleLine = true
-            )
-
             if (filterOptions.media.isNotEmpty()) {
                 ChipSection(
                     title = "メディア",
@@ -199,14 +176,13 @@ fun FilterBottomSheet(
 }
 
 /**
- * 非使用時はゼロ占有。使用中のみリスト上部に1行：検索チップ（×で即解除）＋選択値チップ。
- * チップタップでシート再開。
+ * 非使用時はゼロ占有。使用中のみリスト上部に1行：選択値チップ。
+ * チップタップでシート再開。検索キーワードは [TrackSearchBar] に出るのでここには出さない。
  */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FilterSummaryRow(filterState: FilterState, onOpenSheet: () -> Unit, onClearSearch: () -> Unit) {
-    val hasSearch = filterState.searchQuery.isNotEmpty()
-    if (!hasSearch && !filterState.hasActiveNonSearchFilters()) return
+fun FilterSummaryRow(filterState: FilterState, onOpenSheet: () -> Unit) {
+    if (!filterState.hasActiveNonSearchFilters()) return
 
     val valueLabels = buildList {
         filterState.selectedStatus.forEach { add(it.toJapaneseLabel()) }
@@ -221,18 +197,6 @@ fun FilterSummaryRow(filterState: FilterState, onOpenSheet: () -> Unit, onClearS
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (hasSearch) {
-            InputChip(
-                selected = true,
-                onClick = onOpenSheet,
-                label = { Text("🔍 ${filterState.searchQuery}") },
-                trailingIcon = {
-                    IconButton(onClick = onClearSearch, modifier = Modifier.size(18.dp)) {
-                        Icon(Icons.Default.Clear, contentDescription = "検索を解除", modifier = Modifier.size(16.dp))
-                    }
-                }
-            )
-        }
         valueLabels.forEach { label ->
             SuggestionChip(onClick = onOpenSheet, label = { Text(label) })
         }
