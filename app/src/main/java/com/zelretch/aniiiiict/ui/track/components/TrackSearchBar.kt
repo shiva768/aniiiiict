@@ -24,12 +24,7 @@ import androidx.compose.ui.unit.dp
  * ×ボタンはキーワードを消して検索欄を閉じる。
  */
 @Composable
-fun TrackSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onClose: () -> Unit,
-    requestFocus: Boolean = false
-) {
+fun TrackSearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit, requestFocus: Boolean = false) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(requestFocus) {
         if (requestFocus) focusRequester.requestFocus()
