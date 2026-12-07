@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.zelretch.aniiiiict.data.model.Record
+import com.zelretch.aniiiiict.ui.common.components.WorkCoverImage
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -113,7 +108,7 @@ private fun CompactRecordRow(record: Record, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        RecordCoverImage(imageUrl = record.work.image?.imageUrl, title = record.work.title)
+        WorkCoverImage(imageUrl = record.work.image?.imageUrl, contentDescription = record.work.title, size = 40.dp)
         Column(modifier = Modifier.weight(COLUMN_WEIGHT)) {
             Text(
                 text = record.work.title,
@@ -143,33 +138,6 @@ private fun CompactRecordRow(record: Record, onClick: () -> Unit) {
                     Text(text = "💬", style = MaterialTheme.typography.labelSmall)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecordCoverImage(imageUrl: String?, title: String) {
-    Box(
-        modifier = Modifier
-            .height(40.dp)
-            .width(40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        if (imageUrl != null) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Default.Image,
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.Center),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

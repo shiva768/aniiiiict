@@ -34,17 +34,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.AnimeDetailInfo
 import com.zelretch.aniiiiict.data.model.ProgramWithWork
 import com.zelretch.aniiiiict.data.model.WorkPriority
 import com.zelretch.aniiiiict.ui.base.UiState
+import com.zelretch.aniiiiict.ui.common.components.WorkCoverImage
 import com.zelretch.aniiiiict.ui.common.components.toJapaneseLabel
 import com.zelretch.aniiiiict.ui.common.components.toStatusColor
 
@@ -203,11 +203,11 @@ private fun AnimeDetailHeader(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 画像
-            AsyncImage(
-                model = animeDetailInfo.imageUrl,
+            WorkCoverImage(
+                imageUrl = animeDetailInfo.imageUrl,
                 contentDescription = animeDetailInfo.work.title,
-                modifier = Modifier.size(IMAGE_SIZE.dp),
-                contentScale = ContentScale.Crop
+                size = IMAGE_SIZE.dp,
+                shape = RectangleShape
             )
 
             // 基本情報
