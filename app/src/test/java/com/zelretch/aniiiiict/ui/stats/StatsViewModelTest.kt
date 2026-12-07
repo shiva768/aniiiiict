@@ -1,9 +1,11 @@
 package com.zelretch.aniiiiict.ui.stats
 
+import com.zelretch.aniiiiict.domain.stats.WatchCount
 import com.zelretch.aniiiiict.domain.stats.WatchStats
 import com.zelretch.aniiiiict.domain.stats.YearCount
 import com.zelretch.aniiiiict.domain.usecase.GetWatchStatsUseCase
 import com.zelretch.aniiiiict.domain.usecase.SyncWatchRecordsUseCase
+import com.zelretch.aniiiiict.domain.usecase.SyncWatchedWorksUseCase
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,14 +35,15 @@ class StatsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private lateinit var getWatchStatsUseCase: GetWatchStatsUseCase
     private lateinit var syncWatchRecordsUseCase: SyncWatchRecordsUseCase
+    private lateinit var syncWatchedWorksUseCase: SyncWatchedWorksUseCase
     private lateinit var errorMapper: ErrorMapper
 
     private val stats = WatchStats(
-        totalEpisodes = 30,
-        yearly = listOf(YearCount(2025, 10), YearCount(2026, 20)),
+        total = WatchCount(episodes = 30, works = 4),
+        yearly = listOf(YearCount(2025, WatchCount(10, 2)), YearCount(2026, WatchCount(20, 3))),
         monthlyByYear = mapOf(
-            2025 to List(WatchStats.MONTHS_IN_YEAR) { if (it == 0) 10 else 0 },
-            2026 to List(WatchStats.MONTHS_IN_YEAR) { if (it == 11) 20 else 0 }
+            2025 to List(WatchStats.MONTHS_IN_YEAR) { if (it == 0) WatchCount(10, 2) else WatchCount.ZERO },
+            2026 to List(WatchStats.MONTHS_IN_YEAR) { if (it == 11) WatchCount(20, 3) else WatchCount.ZERO }
         )
     )
 
@@ -49,6 +52,8 @@ class StatsViewModelTest {
         Dispatchers.setMain(dispatcher)
         getWatchStatsUseCase = mockk()
         syncWatchRecordsUseCase = mockk()
+        syncWatchedWorksUseCase = mockk()
+        coEvery { syncWatchedWorksUseCase() } returns Result.success(Unit)
         errorMapper = mockk()
     }
 
@@ -57,7 +62,12 @@ class StatsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = StatsViewModel(getWatchStatsUseCase, syncWatchRecordsUseCase, errorMapper)
+    private fun createViewModel() = StatsViewModel(
+        getWatchStatsUseCase,
+        syncWatchRecordsUseCase,
+        syncWatchedWorksUseCase,
+        errorMapper
+    )
 
     @Test
     @DisplayName("取り込み中も、取り込み済みの統計をすぐに出す")
@@ -185,5 +195,38 @@ class StatsViewModelTest {
 
         // Then
         assertEquals(2025, viewModel.uiState.value.selectedYear)
+    }
+
+    @Test
+    @DisplayName("グラフに出す値を作品数に切り替えられる")
+    fun selectMetricSwitchesToWorks() = runTest(dispatcher) {
+        // Given
+        coEvery { getWatchStatsUseCase(any()) } returns stats
+        coEvery { syncWatchRecordsUseCase(any()) } returns Result.success(Unit)
+        val viewModel = createViewModel()
+
+        // When
+        viewModel.selectMetric(StatsMetric.WORKS)
+
+        // Then
+        assertEquals(StatsMetric.WORKS, viewModel.uiState.value.metric)
+    }
+
+    @Test
+    @DisplayName("「見た」の作品の取り込みに失敗してもエラーを出す")
+    fun showsErrorWhenWatchedWorksSyncFails() = runTest(dispatcher) {
+        // Given
+        val error = IOException("offline")
+        coEvery { getWatchStatsUseCase(any()) } returns stats
+        coEvery { syncWatchRecordsUseCase(any()) } returns Result.success(Unit)
+        coEvery { syncWatchedWorksUseCase() } returns Result.failure(error)
+        every { errorMapper.toUserMessage(error, any()) } returns "ネットワークに接続できません"
+
+        // When
+        val viewModel = createViewModel()
+
+        // Then
+        assertEquals("ネットワークに接続できません", viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isSyncing)
     }
 }

@@ -1,0 +1,19 @@
+query ViewerWatchedWorksQuery($after: String) {
+  viewer {
+    watchedCount
+    libraryEntries(states: [WATCHED], first: 100, after: $after) {
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+      nodes {
+        work {
+          id
+        }
+        status {
+          createdAt
+        }
+      }
+    }
+  }
+}

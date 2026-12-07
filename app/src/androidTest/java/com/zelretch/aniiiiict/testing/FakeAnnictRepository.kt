@@ -8,6 +8,7 @@ import com.zelretch.aniiiiict.data.model.Episode
 import com.zelretch.aniiiiict.data.model.LibraryEntriesPage
 import com.zelretch.aniiiiict.data.model.PaginatedRecords
 import com.zelretch.aniiiiict.data.model.RecordTimestampsPage
+import com.zelretch.aniiiiict.data.model.WatchedWorksPage
 import com.zelretch.aniiiiict.data.model.WorksPage
 import com.zelretch.aniiiiict.data.repository.AnnictRepository
 
@@ -32,6 +33,7 @@ open class FakeAnnictRepository : AnnictRepository {
     var searchWorksResult: Result<WorksPage> = Result.success(WorksPage(emptyList(), false, null))
     var recordTimestampsResult: Result<RecordTimestampsPage> =
         Result.success(RecordTimestampsPage(0, emptyList(), false, null))
+    var watchedWorksResult: Result<WatchedWorksPage> = Result.success(WatchedWorksPage(0, emptyList(), false, null))
 
     // 呼び出し記録
     val createRecordCalls = mutableListOf<Pair<String, String>>()
@@ -105,4 +107,6 @@ open class FakeAnnictRepository : AnnictRepository {
         searchWorksResult
 
     override suspend fun getRecordTimestamps(after: String?): Result<RecordTimestampsPage> = recordTimestampsResult
+
+    override suspend fun getWatchedWorks(after: String?): Result<WatchedWorksPage> = watchedWorksResult
 }

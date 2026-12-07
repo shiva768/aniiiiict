@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.zelretch.aniiiiict.data.local.AppDatabase
 import com.zelretch.aniiiiict.data.local.LibraryEntryDao
 import com.zelretch.aniiiiict.data.local.WatchRecordDao
+import com.zelretch.aniiiiict.data.local.WatchedWorkDao
 import com.zelretch.aniiiiict.data.local.WorkPriorityDao
 import dagger.Module
 import dagger.Provides
@@ -37,4 +38,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideWatchRecordDao(db: AppDatabase): WatchRecordDao = db.watchRecordDao()
+
+    @Provides
+    @Singleton
+    fun provideWatchedWorkDao(db: AppDatabase): WatchedWorkDao = db.watchedWorkDao()
 }

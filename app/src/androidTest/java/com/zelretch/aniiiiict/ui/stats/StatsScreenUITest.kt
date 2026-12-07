@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zelretch.aniiiiict.domain.stats.WatchCount
 import com.zelretch.aniiiiict.domain.stats.WatchStats
 import com.zelretch.aniiiiict.domain.stats.YearCount
 import org.junit.Assert.assertEquals
@@ -30,11 +31,11 @@ class StatsScreenUITest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val stats = WatchStats(
-        totalEpisodes = 1_250,
-        yearly = listOf(YearCount(2024, 480), YearCount(2025, 770)),
+        total = WatchCount(episodes = 1_250, works = 43),
+        yearly = listOf(YearCount(2024, WatchCount(480, 18)), YearCount(2025, WatchCount(770, 25))),
         monthlyByYear = mapOf(
-            2024 to List(WatchStats.MONTHS_IN_YEAR) { 40 },
-            2025 to List(WatchStats.MONTHS_IN_YEAR) { if (it < 7) 110 else 0 }
+            2024 to List(WatchStats.MONTHS_IN_YEAR) { WatchCount(40, 1) },
+            2025 to List(WatchStats.MONTHS_IN_YEAR) { if (it < 7) WatchCount(110, 3) else WatchCount.ZERO }
         )
     )
 
@@ -46,6 +47,7 @@ class StatsScreenUITest {
             StatsScreen(
                 uiState = uiState,
                 onYearSelect = { uiState = uiState.copy(selectedYear = it) },
+                onMetricSelect = { uiState = uiState.copy(metric = it) },
                 onRetry = { retryCount++ },
                 onNavigateBack = {}
             )
@@ -57,6 +59,7 @@ class StatsScreenUITest {
         setContent(StatsUiState(stats = stats, selectedYear = 2025))
 
         composeTestRule.onNodeWithText("1,250話").assertIsDisplayed()
+        composeTestRule.onNodeWithText("43作品").assertIsDisplayed()
         composeTestRule.onNodeWithText("2025年の月別の視聴話数").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("次の年").assertIsNotEnabled()
         composeTestRule.onNodeWithContentDescription("前の年").assertIsEnabled()
@@ -106,5 +109,15 @@ class StatsScreenUITest {
         composeTestRule.onNodeWithText("再試行").performClick()
 
         assertEquals(1, retryCount)
+    }
+
+    @Test
+    fun statsScreen_作品数に切り替えるとグラフの見出しが変わる() {
+        setContent(StatsUiState(stats = stats, selectedYear = 2025))
+
+        composeTestRule.onNodeWithText("作品数").performClick()
+
+        composeTestRule.onNodeWithText("年別の見た作品数").assertIsDisplayed()
+        composeTestRule.onNodeWithText("2025年の月別の見た作品数").assertIsDisplayed()
     }
 }

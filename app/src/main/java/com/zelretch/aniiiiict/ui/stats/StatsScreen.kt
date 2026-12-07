@@ -30,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zelretch.aniiiiict.domain.stats.WatchCount
 import com.zelretch.aniiiiict.domain.stats.YearCount
 import java.util.Locale
 
@@ -54,9 +58,20 @@ private const val UNSELECTED_BAR_ALPHA = 0.35f
 
 private fun formatCount(count: Int): String = String.format(Locale.JAPAN, "%,d", count)
 
+private fun WatchCount.valueFor(metric: StatsMetric): Int = when (metric) {
+    StatsMetric.EPISODES -> episodes
+    StatsMetric.WORKS -> works
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(uiState: StatsUiState, onYearSelect: (Int) -> Unit, onRetry: () -> Unit, onNavigateBack: () -> Unit) {
+fun StatsScreen(
+    uiState: StatsUiState,
+    onYearSelect: (Int) -> Unit,
+    onMetricSelect: (StatsMetric) -> Unit,
+    onRetry: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -77,12 +92,12 @@ fun StatsScreen(uiState: StatsUiState, onYearSelect: (Int) -> Unit, onRetry: () 
         val modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-        val hasStats = uiState.stats.totalEpisodes > 0
+        val hasStats = !uiState.stats.isEmpty
         when {
             !hasStats && uiState.isSyncing -> SyncingContent(uiState.syncProgress, modifier)
             !hasStats && uiState.error != null -> ErrorContent(uiState.error, onRetry, modifier)
             !hasStats -> CenterMessage("まだ記録がありません", modifier)
-            else -> StatsContent(uiState, onYearSelect, onRetry, modifier)
+            else -> StatsContent(uiState, onYearSelect, onMetricSelect, onRetry, modifier)
         }
     }
 }
@@ -128,8 +143,15 @@ private fun CenterMessage(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun StatsContent(uiState: StatsUiState, onYearSelect: (Int) -> Unit, onRetry: () -> Unit, modifier: Modifier) {
+private fun StatsContent(
+    uiState: StatsUiState,
+    onYearSelect: (Int) -> Unit,
+    onMetricSelect: (StatsMetric) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier
+) {
     val stats = uiState.stats
+    val metric = uiState.metric
     val selectedYear = uiState.selectedYear ?: stats.years.last()
     Column(
         modifier = modifier
@@ -152,31 +174,54 @@ private fun StatsContent(uiState: StatsUiState, onYearSelect: (Int) -> Unit, onR
             }
         }
 
-        TotalCard(stats.totalEpisodes)
+        TotalCard(stats.total)
 
-        SectionTitle("年別の視聴話数")
-        YearlyChart(yearly = stats.yearly, selectedYear = selectedYear, onYearSelect = onYearSelect)
+        MetricSelector(selected = metric, onSelect = onMetricSelect)
+
+        SectionTitle("年別の${metric.title}")
+        YearlyChart(yearly = stats.yearly, metric = metric, selectedYear = selectedYear, onYearSelect = onYearSelect)
         Text(
             text = "年をタップすると、その年の月別を表示します",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        MonthlyHeader(years = stats.years, selectedYear = selectedYear, onYearSelect = onYearSelect)
-        MonthlyChart(counts = stats.monthlyOf(selectedYear))
+        MonthlyHeader(years = stats.years, metric = metric, selectedYear = selectedYear, onYearSelect = onYearSelect)
+        MonthlyChart(counts = stats.monthlyOf(selectedYear).map { it.valueFor(metric) })
     }
 }
 
 @Composable
-private fun TotalCard(totalEpisodes: Int) {
+private fun TotalCard(total: WatchCount) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "これまでに記録した話数", style = MaterialTheme.typography.labelLarge)
-            Text(
-                text = "${formatCount(totalEpisodes)}話",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+        Row(modifier = Modifier.padding(16.dp)) {
+            TotalItem(label = "記録した話数", value = "${formatCount(total.episodes)}話", modifier = Modifier.weight(1f))
+            TotalItem(label = "見た作品数", value = "${formatCount(total.works)}作品", modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun TotalItem(label: String, value: String, modifier: Modifier) {
+    Column(modifier = modifier) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
+        Text(text = value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MetricSelector(selected: StatsMetric, onSelect: (StatsMetric) -> Unit) {
+    val metrics = StatsMetric.entries
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        metrics.forEachIndexed { index, metric ->
+            SegmentedButton(
+                selected = metric == selected,
+                onClick = { onSelect(metric) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = metrics.size)
+            ) {
+                Text(metric.label)
+            }
         }
     }
 }
@@ -191,14 +236,14 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun YearlyChart(yearly: List<YearCount>, selectedYear: Int, onYearSelect: (Int) -> Unit) {
-    val maxCount = yearly.maxOf { it.count }
+private fun YearlyChart(yearly: List<YearCount>, metric: StatsMetric, selectedYear: Int, onYearSelect: (Int) -> Unit) {
+    val maxCount = yearly.maxOf { it.count.valueFor(metric) }
     // 最新の年が見えるように、右端から表示する
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = yearly.lastIndex)
     LazyRow(state = listState, modifier = Modifier.fillMaxWidth()) {
         items(yearly, key = { it.year }) { yearCount ->
             ChartBar(
-                count = yearCount.count,
+                count = yearCount.count.valueFor(metric),
                 maxCount = maxCount,
                 label = yearCount.year.toString(),
                 color = if (yearCount.year == selectedYear) {
@@ -215,11 +260,11 @@ private fun YearlyChart(yearly: List<YearCount>, selectedYear: Int, onYearSelect
 }
 
 @Composable
-private fun MonthlyHeader(years: List<Int>, selectedYear: Int, onYearSelect: (Int) -> Unit) {
+private fun MonthlyHeader(years: List<Int>, metric: StatsMetric, selectedYear: Int, onYearSelect: (Int) -> Unit) {
     val index = years.indexOf(selectedYear)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "${selectedYear}年の月別の視聴話数",
+            text = "${selectedYear}年の月別の${metric.title}",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f)

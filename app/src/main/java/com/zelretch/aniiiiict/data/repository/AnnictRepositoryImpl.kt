@@ -7,6 +7,7 @@ import com.annict.UpdateStatusMutation
 import com.annict.ViewerProgramsQuery
 import com.annict.ViewerRecordTimestampsQuery
 import com.annict.ViewerRecordsQuery
+import com.annict.ViewerWatchedWorksQuery
 import com.annict.WorkDetailQuery
 import com.annict.WorkEpisodesQuery
 import com.annict.WorkSeriesListQuery
@@ -27,6 +28,8 @@ import com.zelretch.aniiiiict.data.model.PaginatedRecords
 import com.zelretch.aniiiiict.data.model.Record
 import com.zelretch.aniiiiict.data.model.RecordTimestamp
 import com.zelretch.aniiiiict.data.model.RecordTimestampsPage
+import com.zelretch.aniiiiict.data.model.WatchedWork
+import com.zelretch.aniiiiict.data.model.WatchedWorksPage
 import com.zelretch.aniiiiict.data.model.Work
 import com.zelretch.aniiiiict.data.model.WorkImage
 import com.zelretch.aniiiiict.data.model.WorksPage
@@ -210,6 +213,35 @@ class AnnictRepositoryImpl @Inject constructor(
                 },
                 hasNextPage = records?.pageInfo?.hasNextPage ?: false,
                 endCursor = records?.pageInfo?.endCursor
+            )
+        }
+
+    override suspend fun getWatchedWorks(after: String?): Result<WatchedWorksPage> =
+        executeApiRequest("getWatchedWorks") {
+            val query = ViewerWatchedWorksQuery(
+                after = after?.let { Optional.present(it) } ?: Optional.absent()
+            )
+            val response = annictApolloClient.executeQuery(
+                operation = query,
+                context = "AnnictRepositoryImpl.getWatchedWorks"
+            )
+
+            response.throwIfErrors { DomainError.BusinessError.RecordsLoadFailed() }
+
+            val viewer = response.data?.viewer ?: throw DomainError.BusinessError.RecordsLoadFailed()
+            val entries = viewer.libraryEntries
+            WatchedWorksPage(
+                totalCount = viewer.watchedCount,
+                works = entries?.nodes.orEmpty().filterNotNull().mapNotNull { node ->
+                    // 「見た」にした日時が分からない作品は集計できないので外す
+                    val status = node.status ?: return@mapNotNull null
+                    WatchedWork(
+                        workId = node.work.id,
+                        watchedAt = ZonedDateTime.parse(status.createdAt.toString()).toInstant()
+                    )
+                },
+                hasNextPage = entries?.pageInfo?.hasNextPage ?: false,
+                endCursor = entries?.pageInfo?.endCursor
             )
         }
 

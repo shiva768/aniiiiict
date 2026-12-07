@@ -10,13 +10,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * work_priorities は端末内にしか無いデータなので、破壊的マイグレーションで消してはいけない。
  */
 @Database(
-    entities = [LibraryEntryEntity::class, WorkPriorityEntity::class, WatchRecordEntity::class],
+    entities = [
+        LibraryEntryEntity::class,
+        WorkPriorityEntity::class,
+        WatchRecordEntity::class,
+        WatchedWorkEntity::class
+    ],
     version = 4
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun libraryEntryDao(): LibraryEntryDao
     abstract fun workPriorityDao(): WorkPriorityDao
     abstract fun watchRecordDao(): WatchRecordDao
+    abstract fun watchedWorkDao(): WatchedWorkDao
 
     companion object {
         @Suppress("MagicNumber") // スキーマのバージョン番号
@@ -35,6 +41,10 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `watch_records` " +
                         "(`id` TEXT NOT NULL, `watchedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `watched_works` " +
+                        "(`workId` TEXT NOT NULL, `watchedAt` INTEGER NOT NULL, PRIMARY KEY(`workId`))"
                 )
             }
         }

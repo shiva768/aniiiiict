@@ -62,7 +62,7 @@ class AppDatabaseMigrationTest {
         .build()
 
     @Test
-    fun migrate2ToLatest_ライブラリが残り優先度と記録のテーブルが使える() {
+    fun migrate2ToLatest_ライブラリが残り優先度と統計のテーブルが使える() {
         // Arrange
         createV2Database().close()
 
@@ -76,6 +76,8 @@ class AppDatabaseMigrationTest {
             assertEquals("TIER1", database.workPriorityDao().get("work1")?.priority)
             database.watchRecordDao().insertAll(listOf(WatchRecordEntity("record1", 0)))
             assertEquals(1, database.watchRecordDao().count())
+            database.watchedWorkDao().insertAll(listOf(WatchedWorkEntity("work1", 0)))
+            assertEquals(1, database.watchedWorkDao().count())
         }
         database.close()
     }
@@ -100,6 +102,7 @@ class AppDatabaseMigrationTest {
             assertEquals("TIER2", database.workPriorityDao().get("work1")?.priority)
             assertEquals(listOf("entry1"), database.libraryEntryDao().getAll().map { it.id })
             assertEquals(0, database.watchRecordDao().count())
+            assertEquals(0, database.watchedWorkDao().count())
         }
         database.close()
     }

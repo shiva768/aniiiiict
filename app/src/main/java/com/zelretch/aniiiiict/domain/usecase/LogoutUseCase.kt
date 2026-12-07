@@ -3,6 +3,7 @@ package com.zelretch.aniiiiict.domain.usecase
 import com.zelretch.aniiiiict.data.auth.TokenManager
 import com.zelretch.aniiiiict.data.local.LibraryEntryDao
 import com.zelretch.aniiiiict.data.local.WatchRecordDao
+import com.zelretch.aniiiiict.data.local.WatchedWorkDao
 import com.zelretch.aniiiiict.data.repository.AnnictRepository
 import timber.log.Timber
 import javax.inject.Inject
@@ -17,7 +18,8 @@ class LogoutUseCase @Inject constructor(
     private val annictRepository: AnnictRepository,
     private val tokenManager: TokenManager,
     private val libraryEntryDao: LibraryEntryDao,
-    private val watchRecordDao: WatchRecordDao
+    private val watchRecordDao: WatchRecordDao,
+    private val watchedWorkDao: WatchedWorkDao
 ) {
     suspend operator fun invoke() {
         annictRepository.revokeAccessToken().onFailure {
@@ -26,6 +28,7 @@ class LogoutUseCase @Inject constructor(
         tokenManager.clearAccessToken()
         libraryEntryDao.deleteAll()
         watchRecordDao.deleteAll()
+        watchedWorkDao.deleteAll()
         Timber.i("ログアウトしました")
     }
 }

@@ -284,6 +284,7 @@ private fun AppNavHost(
             StatsScreen(
                 uiState = statsUiState,
                 onYearSelect = { statsViewModel.selectYear(it) },
+                onMetricSelect = { statsViewModel.selectMetric(it) },
                 onRetry = { statsViewModel.refresh() },
                 onNavigateBack = { navController.navigateUp() }
             )

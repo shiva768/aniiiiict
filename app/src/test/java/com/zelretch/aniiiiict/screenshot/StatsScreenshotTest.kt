@@ -4,8 +4,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.zelretch.aniiiiict.domain.stats.WatchCount
 import com.zelretch.aniiiiict.domain.stats.WatchStats
 import com.zelretch.aniiiiict.domain.stats.YearCount
+import com.zelretch.aniiiiict.ui.stats.StatsMetric
 import com.zelretch.aniiiiict.ui.stats.StatsScreen
 import com.zelretch.aniiiiict.ui.stats.StatsUiState
 import com.zelretch.aniiiiict.ui.theme.AniiiiictTheme
@@ -26,27 +28,31 @@ class StatsScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val monthly2026 = listOf(48, 36, 52, 61, 30, 22, 45, 58, 40, 66, 50, 18)
+    private val episodes2026 = listOf(48, 36, 52, 61, 30, 22, 45, 58, 40, 66, 50, 18)
+    private val works2026 = listOf(2, 1, 4, 3, 1, 0, 2, 3, 1, 5, 2, 1)
+
+    private fun year(year: Int, episodes: Int, works: Int) = YearCount(year, WatchCount(episodes, works))
 
     private val stats = WatchStats(
-        totalEpisodes = 1_834,
+        total = WatchCount(episodes = 1_834, works = 112),
         yearly = listOf(
-            YearCount(2021, 212),
-            YearCount(2022, 305),
-            YearCount(2023, 0),
-            YearCount(2024, 410),
-            YearCount(2025, 381),
-            YearCount(2026, monthly2026.sum())
+            year(2021, 212, 14),
+            year(2022, 305, 21),
+            year(2023, 0, 0),
+            year(2024, 410, 25),
+            year(2025, 381, 27),
+            year(2026, episodes2026.sum(), works2026.sum())
         ),
-        monthlyByYear = mapOf(2026 to monthly2026)
+        monthlyByYear = mapOf(2026 to episodes2026.zip(works2026) { e, w -> WatchCount(e, w) })
     )
 
-    private fun capture(darkTheme: Boolean, fileName: String) {
+    private fun capture(darkTheme: Boolean, fileName: String, metric: StatsMetric = StatsMetric.EPISODES) {
         composeRule.setContent {
             AniiiiictTheme(darkTheme = darkTheme, dynamicColor = false) {
                 StatsScreen(
-                    uiState = StatsUiState(stats = stats, selectedYear = 2026),
+                    uiState = StatsUiState(stats = stats, selectedYear = 2026, metric = metric),
                     onYearSelect = {},
+                    onMetricSelect = {},
                     onRetry = {},
                     onNavigateBack = {}
                 )
@@ -63,5 +69,10 @@ class StatsScreenshotTest {
     @Test
     fun captureStats_dark() {
         capture(darkTheme = true, fileName = "Stats_dark.png")
+    }
+
+    @Test
+    fun captureStats_works_light() {
+        capture(darkTheme = false, fileName = "Stats_works_light.png", metric = StatsMetric.WORKS)
     }
 }
