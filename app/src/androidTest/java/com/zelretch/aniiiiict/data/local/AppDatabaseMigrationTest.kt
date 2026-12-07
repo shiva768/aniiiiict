@@ -56,12 +56,11 @@ class AppDatabaseMigrationTest {
     }
 
     /** 本番と同じ設定で開く */
-    private fun openDatabase(): AppDatabase {
-        return Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+    private fun openDatabase(): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, dbName)
             .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigrationFrom(true, 1)
             .build()
-    }
 
     @Test
     fun migrate2ToLatest_ライブラリが残り優先度と記録のテーブルが使える() {
