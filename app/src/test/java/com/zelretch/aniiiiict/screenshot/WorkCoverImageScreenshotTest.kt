@@ -1,6 +1,7 @@
 package com.zelretch.aniiiiict.screenshot
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -40,14 +41,18 @@ class WorkCoverImageScreenshotTest {
         composeRule.setContent {
             AniiiiictTheme(darkTheme = dark, dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    Row(
+                    Column(
                         modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        WorkCoverImage(imageUrl = null, contentDescription = "40", size = 40.dp)
-                        WorkCoverImage(imageUrl = null, contentDescription = "64", size = 64.dp)
-                        WorkCoverImage(imageUrl = null, contentDescription = "80", size = 80.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            WorkCoverImage(imageUrl = null, contentDescription = "40", size = 40.dp)
+                            WorkCoverImage(imageUrl = null, contentDescription = "64", size = 64.dp)
+                            WorkCoverImage(imageUrl = null, contentDescription = "80", size = 80.dp)
+                        }
                         WorkCoverImage(
                             imageUrl = null,
                             contentDescription = "120",
