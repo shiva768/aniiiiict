@@ -18,6 +18,7 @@ query WorkSeriesList($workId: ID!) {
                 image {
                   recommendedImageUrl
                 }
+                viewerStatusState
               }
             }
           }

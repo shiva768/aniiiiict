@@ -2,6 +2,7 @@ package com.zelretch.aniiiiict.ui.animedetail
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -356,6 +357,35 @@ class AnimeDetailScreenUITest {
     }
 
     @Test
+    fun 関連作品に自分の視聴ステータスが表示される() {
+        // Given: 見た作品を含む関連作品
+        val mockSeries = mockSeriesNode(
+            workId = "work-1",
+            workTitle = "関連作品タイトル",
+            status = StatusState.WATCHED
+        )
+        val animeDetailInfo = createAnimeDetailInfo(seriesList = listOf(mockSeries))
+        val mockViewModel = createMockViewModel(
+            state = UiState.Success(AnimeDetailData(animeDetailInfo = animeDetailInfo))
+        )
+
+        // When: 画面を表示
+        composeTestRule.setContent {
+            AniiiiictTheme {
+                AnimeDetailScreen(
+                    workId = "test-work-id",
+                    programWithWork = createSampleProgramWithWork(),
+                    onNavigateBack = {},
+                    viewModel = mockViewModel
+                )
+            }
+        }
+
+        // Then: 関連作品の行に「見た」が出る（行はタップ可能なので中身が1つのノードにまとまる）
+        composeTestRule.onNode(hasText("関連作品タイトル") and hasText("見た")).assertIsDisplayed()
+    }
+
+    @Test
     fun 関連作品をタップすると遷移コールバックが呼ばれる() {
         // Given: 関連作品情報を含むAnimeDetailInfo
         val mockSeries = mockSeriesNode(workId = "related-work-id", workTitle = "関連作品タイトル")
@@ -487,7 +517,11 @@ class AnimeDetailScreenUITest {
         }
 
     // Annict の Series.works は edges { item } 経由で取得するため、その構造でモックする
-    private fun mockSeriesNode(workId: String, workTitle: String): WorkSeriesListQuery.Node1 {
+    private fun mockSeriesNode(
+        workId: String,
+        workTitle: String,
+        status: StatusState? = null
+    ): WorkSeriesListQuery.Node1 {
         val mockItem = mockk<WorkSeriesListQuery.Item>()
         every { mockItem.id } returns workId
         every { mockItem.title } returns workTitle
@@ -495,6 +529,7 @@ class AnimeDetailScreenUITest {
         every { mockItem.seasonName } returns null
         every { mockItem.seasonYear } returns null
         every { mockItem.image } returns null
+        every { mockItem.viewerStatusState } returns status
 
         val mockEdge = mockk<WorkSeriesListQuery.Edge>()
         every { mockEdge.item } returns mockItem
