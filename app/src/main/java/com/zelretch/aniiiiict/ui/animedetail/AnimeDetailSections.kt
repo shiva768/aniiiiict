@@ -31,7 +31,9 @@ import androidx.core.net.toUri
 import com.annict.WorkDetailQuery
 import com.annict.WorkSeriesListQuery
 import com.annict.type.Media
+import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.AnimeDetailInfo
+import com.zelretch.aniiiiict.ui.common.components.StatusChip
 import timber.log.Timber
 
 private const val CARD_ELEVATION = 2
@@ -274,6 +276,10 @@ internal fun AnimeDetailRelatedWorks(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            // 「この作品の過去作を見たか」がその場で分かるよう、自分のステータスを出す
+                            work.viewerStatusState?.takeIf { it.isSet() }?.let { status ->
+                                StatusChip(status = status)
+                            }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
@@ -287,6 +293,8 @@ internal fun AnimeDetailRelatedWorks(
         }
     }
 }
+
+private fun StatusState.isSet(): Boolean = this != StatusState.NO_STATE && this != StatusState.UNKNOWN__
 
 /** 関連作品のメディア種別（映画/TV/OVA/WEB/その他）を表す小さなバッジ。 */
 @Composable

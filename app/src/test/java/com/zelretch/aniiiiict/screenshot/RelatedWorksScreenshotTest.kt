@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.annict.WorkSeriesListQuery
 import com.annict.type.Media
 import com.annict.type.SeasonName
+import com.annict.type.StatusState
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zelretch.aniiiiict.ui.animedetail.AnimeDetailRelatedWorks
 import com.zelretch.aniiiiict.ui.theme.AniiiiictTheme
@@ -32,25 +33,27 @@ class RelatedWorksScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun item(id: String, title: String, media: Media, year: Int) = WorkSeriesListQuery.Item(
-        id = id,
-        title = title,
-        media = media,
-        seasonName = SeasonName.SPRING,
-        seasonYear = year,
-        image = null
-    )
+    private fun item(id: String, title: String, media: Media, year: Int, status: StatusState?) =
+        WorkSeriesListQuery.Item(
+            id = id,
+            title = title,
+            media = media,
+            seasonName = SeasonName.SPRING,
+            seasonYear = year,
+            image = null,
+            viewerStatusState = status
+        )
 
     private fun series(): WorkSeriesListQuery.Node1 = WorkSeriesListQuery.Node1(
         id = "series1",
         name = "サンプルシリーズ",
         works = WorkSeriesListQuery.Works(
             edges = listOf(
-                item("w1", "サンプルアニメ", Media.TV, 2020),
-                item("w2", "サンプルアニメ 劇場版", Media.MOVIE, 2021),
-                item("w3", "サンプルアニメ 第2期", Media.TV, 2022),
-                item("w4", "サンプルアニメ 第3期", Media.TV, 2024),
-                item("current", "サンプルアニメ 第4期", Media.TV, 2026)
+                item("w1", "サンプルアニメ", Media.TV, 2020, StatusState.WATCHED),
+                item("w2", "サンプルアニメ 劇場版", Media.MOVIE, 2021, StatusState.NO_STATE),
+                item("w3", "サンプルアニメ 第2期", Media.TV, 2022, StatusState.WATCHED),
+                item("w4", "サンプルアニメ 第3期", Media.TV, 2024, StatusState.STOP_WATCHING),
+                item("current", "サンプルアニメ 第4期", Media.TV, 2026, StatusState.WATCHING)
             ).map { WorkSeriesListQuery.Edge(item = it) }
         )
     )
