@@ -77,6 +77,25 @@ class TokenManagerTest {
             assertTrue(tokenManager.hasValidToken())
         }
     }
+
+    @Nested
+    @DisplayName("トークン削除")
+    inner class ClearToken {
+
+        @Test
+        @DisplayName("保存したトークンを削除すると未認証に戻る")
+        fun clearAccessToken() {
+            // Given
+            tokenManager.saveAccessToken("token123")
+
+            // When
+            tokenManager.clearAccessToken()
+
+            // Then
+            assertNull(tokenManager.getAccessToken())
+            assertFalse(tokenManager.hasValidToken())
+        }
+    }
 }
 
 // シンプルなインメモリ実装（テスト用）

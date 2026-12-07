@@ -5,12 +5,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
+import com.zelretch.aniiiiict.data.datastore.ThemePreferences
 import com.zelretch.aniiiiict.ui.navigation.AppNavigation
 import com.zelretch.aniiiiict.ui.theme.AniiiiictTheme
+import com.zelretch.aniiiiict.ui.theme.ThemeMode
+import com.zelretch.aniiiiict.ui.theme.isDark
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -20,6 +26,9 @@ class MainActivity : ComponentActivity() {
         private const val AUTH_CODE_LOG_LENGTH = 5
     }
 
+    @Inject
+    lateinit var themePreferences: ThemePreferences
+
     private val mainViewModel: MainViewModel by viewModels()
     private var wasAuthenticating = false
 
@@ -28,7 +37,8 @@ class MainActivity : ComponentActivity() {
         mainViewModel.checkAuthentication()
         disableWindowAnimations()
         setContent {
-            AniiiiictTheme {
+            val themeMode by themePreferences.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            AniiiiictTheme(darkTheme = themeMode.isDark()) {
                 AppNavigation(mainViewModel)
             }
         }

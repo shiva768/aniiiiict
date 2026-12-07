@@ -25,16 +25,10 @@ class AnnictApolloClient @Inject constructor(
     }
 
     private val client by lazy {
-        val token = tokenManager.getAccessToken()
-        Timber.i("[AnnictApolloClient][init] Apollo初期化 - アクセストークンの有無: ${!token.isNullOrBlank()}")
-
-        val authenticatedClient = okHttpClient.newBuilder().addInterceptor { chain ->
-            val request = chain.request().newBuilder().addHeader(
-                "Authorization",
-                "Bearer ${token!!}"
-            ).build()
-            chain.proceed(request)
-        }.build()
+        Timber.i("[AnnictApolloClient][init] Apollo初期化")
+        val authenticatedClient = okHttpClient.newBuilder()
+            .addInterceptor(AnnictAuthInterceptor(tokenManager))
+            .build()
 
         ApolloClient.Builder().serverUrl(SERVER_URL).okHttpClient(authenticatedClient).build()
     }
