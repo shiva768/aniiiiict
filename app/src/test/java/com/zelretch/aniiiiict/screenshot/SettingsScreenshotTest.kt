@@ -7,6 +7,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.zelretch.aniiiiict.domain.sync.SyncStatus
 import com.zelretch.aniiiiict.ui.settings.SettingsScreen
 import com.zelretch.aniiiiict.ui.theme.AniiiiictTheme
+import com.zelretch.aniiiiict.ui.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +31,10 @@ class SettingsScreenshotTest {
             AniiiiictTheme(darkTheme = false, dynamicColor = false) {
                 SettingsScreen(
                     syncStatus = SyncStatus.Idle,
+                    themeMode = ThemeMode.SYSTEM,
                     onSyncLibrary = {},
+                    onThemeModeChange = {},
+                    onLogout = {},
                     onNavigateBack = {}
                 )
             }

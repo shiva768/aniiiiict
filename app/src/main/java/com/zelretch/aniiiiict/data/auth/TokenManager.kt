@@ -39,6 +39,11 @@ class TokenManager @VisibleForTesting internal constructor(
         return token
     }
 
+    fun clearAccessToken() {
+        Timber.i("[TokenManager][clearAccessToken] アクセストークンを削除")
+        prefs.edit { remove(TOKEN_KEY) }
+    }
+
     fun hasValidToken(): Boolean {
         val token = getAccessToken()
         val hasToken = !token.isNullOrEmpty()

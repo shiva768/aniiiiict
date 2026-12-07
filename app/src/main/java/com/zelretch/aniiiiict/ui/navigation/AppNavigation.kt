@@ -147,7 +147,8 @@ fun AppNavigation(mainViewModel: MainViewModel) {
                         scope.launch {
                             drawerState.open()
                         }
-                    }
+                    },
+                    onLoggedOut = { mainViewModel.checkAuthentication() }
                 )
             }
         }
@@ -201,7 +202,8 @@ private fun AppNavHost(
     startDestination: String,
     mainUiState: MainUiState,
     onLoginClick: () -> Unit,
-    onMenuClick: () -> Unit
+    onMenuClick: () -> Unit,
+    onLoggedOut: () -> Unit
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable("loading") {
@@ -277,9 +279,17 @@ private fun AppNavHost(
         composable("settings") {
             val settingsViewModel = hiltViewModel<SettingsViewModel>()
             val syncStatus by settingsViewModel.syncStatus.collectAsState()
+            val themeMode by settingsViewModel.themeMode.collectAsState()
+            val isLoggedOut by settingsViewModel.isLoggedOut.collectAsState()
+            LaunchedEffect(isLoggedOut) {
+                if (isLoggedOut) onLoggedOut()
+            }
             SettingsScreen(
                 syncStatus = syncStatus,
+                themeMode = themeMode,
                 onSyncLibrary = { settingsViewModel.syncLibrary() },
+                onThemeModeChange = { settingsViewModel.setThemeMode(it) },
+                onLogout = { settingsViewModel.logout() },
                 onNavigateBack = { navController.navigateUp() }
             )
         }
