@@ -63,6 +63,8 @@ import com.zelretch.aniiiiict.ui.search.SearchScreenActions
 import com.zelretch.aniiiiict.ui.search.SearchViewModel
 import com.zelretch.aniiiiict.ui.settings.SettingsScreen
 import com.zelretch.aniiiiict.ui.settings.SettingsViewModel
+import com.zelretch.aniiiiict.ui.stats.StatsScreen
+import com.zelretch.aniiiiict.ui.stats.StatsViewModel
 import com.zelretch.aniiiiict.ui.track.TrackScreen
 import com.zelretch.aniiiiict.ui.track.TrackViewModel
 import kotlinx.coroutines.delay
@@ -76,7 +78,7 @@ fun AppNavigation(mainViewModel: MainViewModel) {
     val mainUiState by mainViewModel.uiState.collectAsState()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val items = listOf(Screen.Library, Screen.Search, Screen.History, Screen.Settings)
+    val items = listOf(Screen.Library, Screen.Search, Screen.History, Screen.Stats, Screen.Settings)
     val selectedItem = navController.currentBackStackEntryAsState().value?.destination?.route
 
     // Track drawer state for potential future implementation
@@ -275,6 +277,16 @@ private fun AppNavHost(
         }
         composable("anime_detail/{workId}") { backStackEntry ->
             AnimeDetailDestination(navController = navController, backStackEntry = backStackEntry)
+        }
+        composable("stats") {
+            val statsViewModel = hiltViewModel<StatsViewModel>()
+            val statsUiState by statsViewModel.uiState.collectAsState()
+            StatsScreen(
+                uiState = statsUiState,
+                onYearSelect = { statsViewModel.selectYear(it) },
+                onRetry = { statsViewModel.refresh() },
+                onNavigateBack = { navController.navigateUp() }
+            )
         }
         composable("settings") {
             val settingsViewModel = hiltViewModel<SettingsViewModel>()

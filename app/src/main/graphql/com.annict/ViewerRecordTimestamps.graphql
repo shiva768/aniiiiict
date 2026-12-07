@@ -1,0 +1,15 @@
+query ViewerRecordTimestampsQuery($after: String) {
+  viewer {
+    recordsCount
+    records(first: 100, after: $after, orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+      nodes {
+        id
+        createdAt
+      }
+    }
+  }
+}

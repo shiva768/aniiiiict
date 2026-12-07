@@ -7,6 +7,7 @@ import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.Episode
 import com.zelretch.aniiiiict.data.model.LibraryEntriesPage
 import com.zelretch.aniiiiict.data.model.PaginatedRecords
+import com.zelretch.aniiiiict.data.model.RecordTimestampsPage
 import com.zelretch.aniiiiict.data.model.WorksPage
 import com.zelretch.aniiiiict.data.repository.AnnictRepository
 
@@ -29,6 +30,8 @@ open class FakeAnnictRepository : AnnictRepository {
     var libraryEntriesResult: Result<LibraryEntriesPage> = Result.success(LibraryEntriesPage(emptyList(), false, null))
     var workEpisodesResult: Result<List<Episode>> = Result.success(emptyList())
     var searchWorksResult: Result<WorksPage> = Result.success(WorksPage(emptyList(), false, null))
+    var recordTimestampsResult: Result<RecordTimestampsPage> =
+        Result.success(RecordTimestampsPage(0, emptyList(), false, null))
 
     // 呼び出し記録
     val createRecordCalls = mutableListOf<Pair<String, String>>()
@@ -100,4 +103,6 @@ open class FakeAnnictRepository : AnnictRepository {
 
     override suspend fun searchWorks(titles: List<String>?, seasons: List<String>?, after: String?): Result<WorksPage> =
         searchWorksResult
+
+    override suspend fun getRecordTimestamps(after: String?): Result<RecordTimestampsPage> = recordTimestampsResult
 }

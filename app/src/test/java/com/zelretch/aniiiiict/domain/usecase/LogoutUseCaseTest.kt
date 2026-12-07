@@ -2,6 +2,7 @@ package com.zelretch.aniiiiict.domain.usecase
 
 import com.zelretch.aniiiiict.data.auth.TokenManager
 import com.zelretch.aniiiiict.data.local.LibraryEntryDao
+import com.zelretch.aniiiiict.data.local.WatchRecordDao
 import com.zelretch.aniiiiict.data.repository.AnnictRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -19,10 +20,11 @@ class LogoutUseCaseTest {
     private val annictRepository = mockk<AnnictRepository>()
     private val tokenManager = mockk<TokenManager>(relaxed = true)
     private val libraryEntryDao = mockk<LibraryEntryDao>(relaxed = true)
-    private val useCase = LogoutUseCase(annictRepository, tokenManager, libraryEntryDao)
+    private val watchRecordDao = mockk<WatchRecordDao>(relaxed = true)
+    private val useCase = LogoutUseCase(annictRepository, tokenManager, libraryEntryDao, watchRecordDao)
 
     @Test
-    @DisplayName("トークンを失効させてから、アクセストークンとライブラリのキャッシュを消す")
+    @DisplayName("トークンを失効させてから、アクセストークンとライブラリ・統計のキャッシュを消す")
     fun revokesThenClearsTokenAndLibraryCache() = runTest {
         // Given
         coEvery { annictRepository.revokeAccessToken() } returns Result.success(Unit)
@@ -36,6 +38,7 @@ class LogoutUseCaseTest {
             tokenManager.clearAccessToken()
         }
         coVerify(exactly = 1) { libraryEntryDao.deleteAll() }
+        coVerify(exactly = 1) { watchRecordDao.deleteAll() }
     }
 
     @Test
@@ -50,5 +53,6 @@ class LogoutUseCaseTest {
         // Then
         verify(exactly = 1) { tokenManager.clearAccessToken() }
         coVerify(exactly = 1) { libraryEntryDao.deleteAll() }
+        coVerify(exactly = 1) { watchRecordDao.deleteAll() }
     }
 }

@@ -4,6 +4,7 @@ import com.annict.CreateRecordMutation
 import com.annict.DeleteRecordMutation
 import com.annict.UpdateStatusMutation
 import com.annict.ViewerProgramsQuery
+import com.annict.ViewerRecordTimestampsQuery
 import com.annict.ViewerRecordsQuery
 import com.annict.type.StatusState
 import com.apollographql.apollo.api.ApolloResponse
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.time.Instant
 
 @DisplayName("AnnictRepositoryImpl")
 class AnnictRepositoryImplTest {
@@ -597,6 +599,66 @@ class AnnictRepositoryImplTest {
 
             // Then
             assertTrue(result.isFailure)
+        }
+    }
+
+    @Nested
+    @DisplayName("getRecordTimestampsメソッド")
+    inner class GetRecordTimestamps {
+
+        @Test
+        @DisplayName("記録の日時と総数、次ページの情報を返す")
+        fun returnsTimestampsAndPageInfo() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns "token"
+            val response = ApolloResponse.Builder(
+                operation = ViewerRecordTimestampsQuery(),
+                requestUuid = Uuid(1, 1)
+            ).data(
+                ViewerRecordTimestampsQuery.Data(
+                    viewer = ViewerRecordTimestampsQuery.Viewer(
+                        recordsCount = 250,
+                        records = ViewerRecordTimestampsQuery.Records(
+                            pageInfo = ViewerRecordTimestampsQuery.PageInfo(endCursor = "c1", hasNextPage = true),
+                            nodes = listOf(
+                                ViewerRecordTimestampsQuery.Node(id = "r1", createdAt = "2026-01-01T00:30:00+09:00")
+                            )
+                        )
+                    )
+                )
+            ).build()
+            coEvery { annictApolloClient.executeQuery(any<ViewerRecordTimestampsQuery>(), any<String>()) } returns
+                response
+
+            // When
+            val result = repository.getRecordTimestamps()
+
+            // Then
+            val page = result.getOrThrow()
+            assertEquals(250, page.totalCount)
+            assertEquals("r1", page.timestamps.single().id)
+            assertEquals(Instant.parse("2025-12-31T15:30:00Z"), page.timestamps.single().createdAt)
+            assertTrue(page.hasNextPage)
+            assertEquals("c1", page.endCursor)
+        }
+
+        @Test
+        @DisplayName("APIがエラーを返したら RecordsLoadFailed で失敗する")
+        fun failsWhenApiReturnsErrors() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns "token"
+            val response = ApolloResponse.Builder(
+                operation = ViewerRecordTimestampsQuery(),
+                requestUuid = Uuid(1, 1)
+            ).errors(listOf(Error.Builder(message = "API Error").build())).build()
+            coEvery { annictApolloClient.executeQuery(any<ViewerRecordTimestampsQuery>(), any<String>()) } returns
+                response
+
+            // When
+            val result = repository.getRecordTimestamps()
+
+            // Then
+            assertInstanceOf(DomainError.BusinessError.RecordsLoadFailed::class.java, result.exceptionOrNull())
         }
     }
 
