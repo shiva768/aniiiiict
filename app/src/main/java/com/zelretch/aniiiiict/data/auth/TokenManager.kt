@@ -3,6 +3,7 @@ package com.zelretch.aniiiiict.data.auth
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,7 +19,9 @@ class TokenManager @VisibleForTesting internal constructor(
     }
 
     @Inject
-    constructor(context: Context) : this(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+    constructor(@ApplicationContext context: Context) : this(
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    )
 
     fun saveAccessToken(token: String) {
         if (token.isBlank()) {
