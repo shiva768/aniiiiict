@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.zelretch.aniiiiict.domain.stats.WatchStats
 import com.zelretch.aniiiiict.domain.stats.YearCount
 import java.util.Locale
 
