@@ -63,6 +63,7 @@ class AnnictAuthManager @Inject constructor(
             Result.failure(e)
         }
     }
+
     /**
      * Annict 側でアクセストークンを失効させる。
      * 失敗したときは IOException を投げる。
