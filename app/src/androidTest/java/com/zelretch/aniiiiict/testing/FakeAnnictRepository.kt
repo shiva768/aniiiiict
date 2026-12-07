@@ -59,6 +59,8 @@ open class FakeAnnictRepository : AnnictRepository {
         return handleAuthCallbackResult
     }
 
+    override suspend fun revokeAccessToken(): Result<Unit> = Result.success(Unit)
+
     override suspend fun createRecord(episodeId: String, workId: String): Result<Unit> {
         createRecordCalls.add(episodeId to workId)
         return createRecordResult

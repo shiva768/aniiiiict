@@ -13,6 +13,9 @@ interface AnnictRepository {
     suspend fun isAuthenticated(): Boolean
     suspend fun getAuthUrl(): String
     suspend fun handleAuthCallback(code: String): Result<Unit>
+
+    /** 保存しているアクセストークンを Annict 側で失効させる。トークンがなければ何もしない */
+    suspend fun revokeAccessToken(): Result<Unit>
     suspend fun createRecord(episodeId: String, workId: String): Result<Unit>
     suspend fun getRawProgramsData(): Result<List<ViewerProgramsQuery.Node?>>
     suspend fun getRecords(after: String? = null): Result<PaginatedRecords>

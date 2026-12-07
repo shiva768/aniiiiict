@@ -95,6 +95,15 @@ class AnnictRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun revokeAccessToken(): Result<Unit> {
+        val token = tokenManager.getAccessToken() ?: return Result.success(Unit)
+        return runCatching {
+            authManager.revokeToken(token)
+        }.onFailure { e ->
+            Timber.e(e, "トークンの失効に失敗")
+        }
+    }
+
     override suspend fun getRawProgramsData(): Result<List<ViewerProgramsQuery.Node?>> =
         executeApiRequest("getRawProgramsData") {
             Timber.i("プログラム一覧の取得を開始")

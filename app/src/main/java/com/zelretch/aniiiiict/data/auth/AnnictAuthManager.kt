@@ -63,6 +63,28 @@ class AnnictAuthManager @Inject constructor(
             Result.failure(e)
         }
     }
+    /**
+     * Annict 側でアクセストークンを失効させる。
+     * 失敗したときは IOException を投げる。
+     */
+    suspend fun revokeToken(token: String): Unit = withContext(Dispatchers.IO) {
+        validateClientSecret()
+        val formBody = FormBody.Builder().add("client_id", BuildConfig.ANNICT_CLIENT_ID)
+            .add("client_secret", BuildConfig.ANNICT_CLIENT_SECRET).add("token", token).build()
+        val request = Request.Builder().url(AnnictConfig.REVOKE_URL)
+            .header("Authorization", "Bearer $token")
+            .post(formBody)
+            .build()
+
+        Timber.i("[AnnictAuthManager][revokeToken] トークン失効リクエストを送信")
+        okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("トークン失効リクエスト失敗: ${response.code}")
+            }
+        }
+        Timber.i("[AnnictAuthManager][revokeToken] トークンを失効させました")
+    }
+
     private fun validateClientSecret() {
         if (BuildConfig.ANNICT_CLIENT_SECRET.isEmpty()) {
             error("[AnnictAuthManager] クライアントシークレットが設定されていません")

@@ -19,6 +19,7 @@ import com.zelretch.aniiiiict.data.exception.NetworkException
 import com.zelretch.aniiiiict.data.model.Record
 import com.zelretch.aniiiiict.domain.error.DomainError
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 @DisplayName("AnnictRepositoryImpl")
 class AnnictRepositoryImplTest {
@@ -269,6 +271,54 @@ class AnnictRepositoryImplTest {
 
             // When
             val result = repository.handleAuthCallback(code)
+
+            // Then
+            assertTrue(result.isFailure)
+        }
+    }
+
+    @Nested
+    @DisplayName("revokeAccessTokenメソッド")
+    inner class RevokeAccessToken {
+
+        @Test
+        @DisplayName("保存しているトークンを失効させる")
+        fun 保存しているトークンを失効させる() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns "token"
+            coEvery { authManager.revokeToken("token") } returns Unit
+
+            // When
+            val result = repository.revokeAccessToken()
+
+            // Then
+            assertTrue(result.isSuccess)
+            coVerify(exactly = 1) { authManager.revokeToken("token") }
+        }
+
+        @Test
+        @DisplayName("トークンがなければ失効リクエストを送らない")
+        fun トークンがなければ失効リクエストを送らない() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns null
+
+            // When
+            val result = repository.revokeAccessToken()
+
+            // Then
+            assertTrue(result.isSuccess)
+            coVerify(exactly = 0) { authManager.revokeToken(any()) }
+        }
+
+        @Test
+        @DisplayName("失効リクエストが失敗したらfailureを返す")
+        fun 失効リクエストが失敗したらfailureを返す() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns "token"
+            coEvery { authManager.revokeToken("token") } throws IOException("offline")
+
+            // When
+            val result = repository.revokeAccessToken()
 
             // Then
             assertTrue(result.isFailure)
