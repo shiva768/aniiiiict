@@ -256,6 +256,7 @@ private fun SearchWorkCard(work: Work, onClick: () -> Unit) {
         }
     }
 }
+
 private fun buildWorkMeta(work: Work): String = buildString {
     AnimeSeason.of(work.seasonYear, work.seasonName)?.let { append(it.toDisplayLabel()) }
     work.media?.let {

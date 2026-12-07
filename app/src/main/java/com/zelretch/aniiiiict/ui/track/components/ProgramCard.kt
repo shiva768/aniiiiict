@@ -119,6 +119,7 @@ private fun WorkInfoSection(programWithWork: ProgramWithWork) {
         }
     }
 }
+
 @Composable
 private fun EpisodeInfoSection(
     programWithWork: ProgramWithWork,
