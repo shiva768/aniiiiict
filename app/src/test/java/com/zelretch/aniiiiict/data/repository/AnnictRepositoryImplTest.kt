@@ -19,6 +19,7 @@ import com.zelretch.aniiiiict.data.exception.NetworkException
 import com.zelretch.aniiiiict.data.model.Record
 import com.zelretch.aniiiiict.domain.error.DomainError
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -450,6 +451,59 @@ class AnnictRepositoryImplTest {
             // Then
             assertTrue(result.isSuccess)
             assertNotEquals(emptyList<Record>(), result.getOrNull()!!.records)
+        }
+
+        @Test
+        @DisplayName("記録の作品画像URLが変換結果に含まれる")
+        fun 記録の作品画像URLが変換結果に含まれる() = runTest {
+            // Given
+            coEvery { tokenManager.getAccessToken() } returns "token"
+            val image = mockk<ViewerRecordsQuery.Image> {
+                every { recommendedImageUrl } returns "https://example.com/recommended.png"
+                every { facebookOgImageUrl } returns "https://example.com/og.png"
+            }
+            val work = mockk<ViewerRecordsQuery.Work>(relaxed = true) {
+                every { id } returns "work1"
+                every { title } returns "作品タイトル"
+                every { this@mockk.image } returns image
+            }
+            val episode = mockk<ViewerRecordsQuery.Episode>(relaxed = true) {
+                every { this@mockk.work } returns work
+            }
+            val mockResponse = ApolloResponse.Builder(
+                operation = ViewerRecordsQuery(),
+                requestUuid = Uuid(1, 1)
+            ).data(
+                ViewerRecordsQuery.Data(
+                    viewer = ViewerRecordsQuery.Viewer(
+                        records = ViewerRecordsQuery.Records(
+                            nodes = listOf(
+                                ViewerRecordsQuery.Node(
+                                    id = "123",
+                                    comment = "",
+                                    rating = null,
+                                    createdAt = "2020-01-01T00:00:00+09:00",
+                                    episode = episode
+                                )
+                            ),
+                            pageInfo = mockk<ViewerRecordsQuery.PageInfo>(relaxed = true)
+                        )
+                    )
+                )
+            ).build()
+            coEvery {
+                annictApolloClient.executeQuery(
+                    any<Query<*>>(),
+                    any<String>()
+                )
+            } returns mockResponse
+
+            // When
+            val result = repository.getRecords()
+
+            // Then
+            val record = result.getOrNull()!!.records.single()
+            assertEquals("https://example.com/og.png", record.work.image?.imageUrl)
         }
 
         @Test

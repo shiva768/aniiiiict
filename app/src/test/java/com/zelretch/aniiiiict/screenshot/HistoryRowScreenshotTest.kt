@@ -1,5 +1,8 @@
 package com.zelretch.aniiiiict.screenshot
 
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -8,7 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.ImageResult
+import coil.request.SuccessResult
 import com.annict.type.StatusState
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zelretch.aniiiiict.data.model.Episode
@@ -18,6 +28,8 @@ import com.zelretch.aniiiiict.data.model.WorkImage
 import com.zelretch.aniiiiict.ui.history.DateGroupCard
 import com.zelretch.aniiiiict.ui.history.HistoryScreenActions
 import com.zelretch.aniiiiict.ui.theme.AniiiiictTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +47,32 @@ class HistoryRowScreenshotTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    /** ネットワークを使わず、URL ごとに決まった色の画像を返す ImageLoader */
+    @Before
+    fun setUpImageLoader() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val colors = mapOf(IMAGE_A to Color.rgb(0xE5, 0x73, 0x73), IMAGE_B to Color.rgb(0x64, 0xB5, 0xF6))
+        val loader = ImageLoader.Builder(context)
+            .components {
+                add(
+                    object : Interceptor {
+                        override suspend fun intercept(chain: Interceptor.Chain): ImageResult = SuccessResult(
+                            drawable = ColorDrawable(colors[chain.request.data] ?: Color.GRAY),
+                            request = chain.request,
+                            dataSource = DataSource.MEMORY
+                        )
+                    }
+                )
+            }
+            .build()
+        Coil.setImageLoader(loader)
+    }
+
+    @After
+    fun tearDownImageLoader() {
+        Coil.reset()
+    }
 
     private val actions = HistoryScreenActions(
         onNavigateBack = {},
@@ -65,8 +103,8 @@ class HistoryRowScreenshotTest {
     )
 
     private val records = listOf(
-        record("1", "サンプルアニメ A", "第1話", null),
-        record("2", "サンプルアニメ B", "第2話", null),
+        record("1", "サンプルアニメ A", "第1話", WorkImage(null, IMAGE_A)),
+        record("2", "サンプルアニメ B", "第2話", WorkImage(IMAGE_B, null)),
         record("3", "画像のない作品", "第3話", null)
     )
 
@@ -83,5 +121,10 @@ class HistoryRowScreenshotTest {
         }
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("src/test/screenshots/HistoryRows_light.png")
+    }
+
+    private companion object {
+        const val IMAGE_A = "https://example.com/a.png"
+        const val IMAGE_B = "https://example.com/b.png"
     }
 }
