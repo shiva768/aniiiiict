@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.annict.type.SeasonName
 import com.annict.type.StatusState
@@ -805,7 +806,7 @@ class TrackScreenUITest {
     }
 
     @Test
-    fun trackScreen_検索適用中_要約行に検索チップが表示される() {
+    fun trackScreen_検索適用中_検索欄にキーワードが表示される() {
         // Arrange - 検索クエリ適用中
         val mockViewModel = mockk<TrackViewModel>(relaxed = true)
         val state = TrackUiState(filterState = FilterState(searchQuery = "ガンダム"))
@@ -821,8 +822,59 @@ class TrackScreenUITest {
             )
         }
 
-        // Assert - 要約行の検索チップ
-        composeTestRule.onNodeWithText("🔍 ガンダム").assertIsDisplayed()
+        // Assert - 一覧上部の検索欄にキーワードが出ている
+        composeTestRule.onNodeWithTag("track_search_field").assertIsDisplayed()
+        composeTestRule.onNodeWithText("ガンダム").assertIsDisplayed()
+    }
+
+    @Test
+    fun trackScreen_検索アイコンタップ_検索欄が開き入力がその都度ViewModelに渡る() {
+        // Arrange
+        val mockViewModel = mockk<TrackViewModel>(relaxed = true)
+        val state = TrackUiState()
+        every { mockViewModel.uiState } returns MutableStateFlow(state)
+
+        composeTestRule.setContent {
+            TrackScreen(
+                viewModel = mockViewModel,
+                uiState = state,
+                onRecordEpisode = { _, _, _ -> },
+                onMenuClick = {},
+                onRefresh = {}
+            )
+        }
+        composeTestRule.onNodeWithTag("track_search_field").assertDoesNotExist()
+
+        // Act
+        composeTestRule.onNodeWithContentDescription("検索").performClick()
+        composeTestRule.onNodeWithTag("track_search_field").performTextInput("ガン")
+
+        // Assert - 適用ボタンを押さなくても入力した時点でViewModelに渡る
+        verify { mockViewModel.updateSearchQuery("ガン") }
+    }
+
+    @Test
+    fun trackScreen_検索欄の閉じるボタン_キーワードを消す() {
+        // Arrange
+        val mockViewModel = mockk<TrackViewModel>(relaxed = true)
+        val state = TrackUiState(filterState = FilterState(searchQuery = "ガンダム"))
+        every { mockViewModel.uiState } returns MutableStateFlow(state)
+
+        composeTestRule.setContent {
+            TrackScreen(
+                viewModel = mockViewModel,
+                uiState = state,
+                onRecordEpisode = { _, _, _ -> },
+                onMenuClick = {},
+                onRefresh = {}
+            )
+        }
+
+        // Act
+        composeTestRule.onNodeWithContentDescription("検索を閉じる").performClick()
+
+        // Assert
+        verify { mockViewModel.updateSearchQuery("") }
     }
 
     @Test

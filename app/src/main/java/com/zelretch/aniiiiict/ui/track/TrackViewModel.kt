@@ -17,6 +17,7 @@ import com.zelretch.aniiiiict.domain.usecase.judgeOrNull
 import com.zelretch.aniiiiict.ui.base.ErrorMapper
 import com.zelretch.aniiiiict.ui.base.launchWithMinLoadingTime
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +71,10 @@ class TrackViewModel @Inject constructor(
 
     companion object {
         private const val RECORDING_SUCCESS_MESSAGE_DURATION_MS = 2000L
+        private const val SEARCH_QUERY_SAVE_DEBOUNCE_MS = 300L
     }
+
+    private var saveSearchQueryJob: Job? = null
 
     private val _uiState = MutableStateFlow(TrackUiState())
     override val uiState: StateFlow<TrackUiState> = _uiState.asStateFlow()
@@ -83,11 +87,14 @@ class TrackViewModel @Inject constructor(
                     loadingPrograms()
                 } else {
                     _uiState.update {
+                        // 検索キーワードは入力中に画面側の値が先に進むため、保存済みの値（入力より遅れて届く）で
+                        // 巻き戻さないよう画面側の値を優先する
+                        val filterState = savedFilterState.copy(searchQuery = it.filterState.searchQuery)
                         it.copy(
-                            filterState = savedFilterState,
+                            filterState = filterState,
                             programs = programFilterManager.filterPrograms(
                                 it.allPrograms,
-                                effectiveFilterState(savedFilterState, it.isSearchOnlyMode)
+                                effectiveFilterState(filterState, it.isSearchOnlyMode)
                             )
                         )
                     }
@@ -287,6 +294,31 @@ class TrackViewModel @Inject constructor(
         }
         viewModelScope.launch {
             programFilterManager.updateFilterState(newFilterState)
+        }
+    }
+
+    /**
+     * 検索キーワードを変える。入力のたびに呼ばれ、一覧をその場で絞り込む。
+     * 検索専用モード（他のフィルターを一時的にオフ）は打ち直しの間は保ち、キーワードが空になったら解除する。
+     * 保存は打ち終わってからでよいので、少し待ってからまとめて行う。
+     */
+    fun updateSearchQuery(query: String) {
+        _uiState.update { currentState ->
+            val newFilterState = currentState.filterState.copy(searchQuery = query)
+            val isSearchOnlyMode = currentState.isSearchOnlyMode && query.isNotEmpty()
+            currentState.copy(
+                filterState = newFilterState,
+                isSearchOnlyMode = isSearchOnlyMode,
+                programs = programFilterManager.filterPrograms(
+                    currentState.allPrograms,
+                    effectiveFilterState(newFilterState, isSearchOnlyMode)
+                )
+            )
+        }
+        saveSearchQueryJob?.cancel()
+        saveSearchQueryJob = viewModelScope.launch {
+            delay(SEARCH_QUERY_SAVE_DEBOUNCE_MS)
+            programFilterManager.updateFilterState(_uiState.value.filterState)
         }
     }
 
