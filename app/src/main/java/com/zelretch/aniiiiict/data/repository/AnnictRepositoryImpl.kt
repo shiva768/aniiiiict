@@ -154,7 +154,13 @@ class AnnictRepositoryImpl @Inject constructor(
                         media = null,
                         mediaText = "",
                         viewerStatusState = StatusState.UNKNOWN__,
-                        seasonNameText = ""
+                        seasonNameText = "",
+                        image = work.image?.let { image ->
+                            WorkImage(
+                                recommendedImageUrl = image.recommendedImageUrl,
+                                facebookOgImageUrl = image.facebookOgImageUrl
+                            )
+                        }
                     )
                 )
             }
