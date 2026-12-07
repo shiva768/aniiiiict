@@ -382,7 +382,7 @@ class AnimeDetailScreenUITest {
         }
 
         // Then: 関連作品の行に「見た」が出る（行はタップ可能なので中身が1つのノードにまとまる）
-        composeTestRule.onNodeWithText("関連作品タイトル").assert(hasText("見た"))
+        composeTestRule.onNode(hasText("関連作品タイトル") and hasText("見た")).assertIsDisplayed()
     }
 
     @Test
