@@ -22,7 +22,7 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "aniiiiict_db")
-            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
             // Migration を用意していない古い版（v1）だけは作り直す（中身は Annict から再同期できるキャッシュのみ）
             .fallbackToDestructiveMigrationFrom(true, 1)
             .build()

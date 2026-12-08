@@ -57,7 +57,7 @@ class AppDatabaseMigrationTest {
 
     /** 本番と同じ設定で開く */
     private fun openDatabase(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-        .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+        .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
         .fallbackToDestructiveMigrationFrom(true, 1)
         .build()
 
@@ -103,6 +103,36 @@ class AppDatabaseMigrationTest {
             assertEquals(listOf("entry1"), database.libraryEntryDao().getAll().map { it.id })
             assertEquals(0, database.watchRecordDao().count())
             assertEquals(0, database.watchedWorkDao().count())
+        }
+        database.close()
+    }
+
+    @Test
+    fun migrate4ToLatest_取り込み済みの記録が残り見た作品の表が使える() {
+        // Arrange: v4 の DB（話数の統計だけの版で、記録を 1 件取り込み済み）
+        createV2Database().use { db ->
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `work_priorities` " +
+                    "(`workId` TEXT NOT NULL, `priority` TEXT NOT NULL, PRIMARY KEY(`workId`))"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `watch_records` " +
+                    "(`id` TEXT NOT NULL, `watchedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+            )
+            db.execSQL("INSERT INTO work_priorities (workId, priority) VALUES ('work1', 'TIER3')")
+            db.execSQL("INSERT INTO watch_records (id, watchedAt) VALUES ('record1', 0)")
+            db.version = 4
+        }
+
+        // Act
+        val database = openDatabase()
+
+        // Assert
+        runBlocking {
+            assertEquals("TIER3", database.workPriorityDao().get("work1")?.priority)
+            assertEquals(1, database.watchRecordDao().count())
+            database.watchedWorkDao().insertAll(listOf(WatchedWorkEntity("work1", 0)))
+            assertEquals(1, database.watchedWorkDao().count())
         }
         database.close()
     }

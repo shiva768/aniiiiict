@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WatchRecordEntity::class,
         WatchedWorkEntity::class
     ],
-    version = 4
+    version = 5
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun libraryEntryDao(): LibraryEntryDao
@@ -42,6 +42,12 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `watch_records` " +
                         "(`id` TEXT NOT NULL, `watchedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
                 )
+            }
+        }
+
+        @Suppress("MagicNumber") // スキーマのバージョン番号
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `watched_works` " +
                         "(`workId` TEXT NOT NULL, `watchedAt` INTEGER NOT NULL, PRIMARY KEY(`workId`))"
