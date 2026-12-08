@@ -7,8 +7,11 @@ import com.annict.type.StatusState
 import com.zelretch.aniiiiict.data.model.Episode
 import com.zelretch.aniiiiict.data.model.LibraryEntriesPage
 import com.zelretch.aniiiiict.data.model.PaginatedRecords
+import com.zelretch.aniiiiict.data.model.RecordTimestampsPage
+import com.zelretch.aniiiiict.data.model.WatchedWorksPage
 import com.zelretch.aniiiiict.data.model.WorksPage
 
+@Suppress("TooManyFunctions")
 interface AnnictRepository {
     suspend fun isAuthenticated(): Boolean
     suspend fun getAuthUrl(): String
@@ -19,6 +22,12 @@ interface AnnictRepository {
     suspend fun createRecord(episodeId: String, workId: String): Result<Unit>
     suspend fun getRawProgramsData(): Result<List<ViewerProgramsQuery.Node?>>
     suspend fun getRecords(after: String? = null): Result<PaginatedRecords>
+
+    /** 記録の日時だけを新しい順に取得する（統計の集計用） */
+    suspend fun getRecordTimestamps(after: String? = null): Result<RecordTimestampsPage>
+
+    /** 「見た」にした作品と、見たにした日時を取得する（統計の集計用） */
+    suspend fun getWatchedWorks(after: String? = null): Result<WatchedWorksPage>
     suspend fun deleteRecord(recordId: String): Result<Unit>
     suspend fun updateWorkViewStatus(workId: String, state: StatusState): Result<Unit>
     suspend fun getWorkDetail(workId: String): Result<WorkDetailQuery.Node?>

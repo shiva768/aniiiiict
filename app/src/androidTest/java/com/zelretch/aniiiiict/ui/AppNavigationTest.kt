@@ -263,4 +263,31 @@ class AppNavigationTest {
         composeTestRule.onNodeWithText("記録履歴").assertIsDisplayed()
         composeTestRule.onNodeWithText("設定").assertIsDisplayed()
     }
+
+    @Test
+    fun navigationDrawer_navigateToStats_showsStatsScreen() {
+        composeTestRule.waitUntil(timeoutMillis = 10000) {
+            try {
+                composeTestRule.onNodeWithContentDescription("メニュー").assertIsDisplayed()
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription("メニュー").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("視聴統計").performClick()
+
+        // 記録のない Fake では、取り込み後に空の表示になる
+        composeTestRule.waitUntil(timeoutMillis = 5000) {
+            try {
+                composeTestRule.onNodeWithText("まだ記録がありません").assertIsDisplayed()
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
+    }
 }
